@@ -136,6 +136,7 @@ fn hits_json(hits : Array[@moonrag.Scored]) -> String {
 
 ///|
 /// The corpus and the queries, so the page can draw the passages before anything is dragged.
+#export_name("browser_corpus")
 pub fn browser_corpus() -> String {
   let docs = StringBuilder::StringBuilder()
   docs.write_char('[')
@@ -170,6 +171,7 @@ pub fn browser_corpus() -> String {
 
 ///|
 /// The corpus ranked by cosine similarity to query `q`, cut to `limit`.
+#export_name("browser_rank")
 pub fn browser_rank(q : Int32, limit : Int32) -> String raise {
   let query = demo_queries[q].1
   let hits : Array[@moonrag.Scored] = []
@@ -185,6 +187,7 @@ pub fn browser_rank(q : Int32, limit : Int32) -> String raise {
 ///|
 /// The same candidates reranked by maximal marginal relevance, `lambda` weighting relevance against
 /// diversity.
+#export_name("browser_mmr")
 pub fn browser_mmr(q : Int32, lambda : Double, limit : Int32) -> String raise {
   let query = demo_queries[q].1
   let candidates : Array[@moonrag.Candidate] = []
@@ -215,6 +218,7 @@ fn count_words(text : StringView) -> Int32 {
 ///|
 /// `text` split by `mode` — `"markdown"`, `"text"` or `"token"` — into chunks of at most `size`
 /// code points, with `overlap` carried between them.
+#export_name("browser_split")
 pub fn browser_split(
   text : String,
   mode : String,
@@ -277,6 +281,3 @@ pub fn browser_split(
 
 ///|
 /// The entry point an executable package needs; the page calls the exported functions instead.
-fn main {
-  ignore(browser_corpus())
-}

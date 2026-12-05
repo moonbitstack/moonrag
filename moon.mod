@@ -1,6 +1,6 @@
 name = "moonbitstack/moonrag"
 
-version = "0.2.1"
+version = "0.2.2"
 
 readme = "README.md"
 
@@ -65,11 +65,11 @@ description = "Documents, splitting, vector stores and retrieval for MoonBit. Em
 source = "src"
 
 import {
-  "moonbitlang/async@0.22.5",
-  "moonbitstack/moondb@0.3.0",
-  "moonbitstack/moonmd@0.2.1",
-  "moonbitstack/moonxml@0.2.1",
-  "moonbitstack/mooncrypt@0.5.2",
-  "moonbitstack/moonbase@0.5.1",
-  "moonbitstack/moonjson@0.5.1",
+  "moonbitlang/async@0.22.11",
+  "moonbitstack/moondb@0.3.3",
+  "moonbitstack/moonmd@0.2.2",
+  "moonbitstack/moonxml@0.2.2",
+  "moonbitstack/mooncrypt@0.5.3",
+  "moonbitstack/moonbase@0.5.2",
+  "moonbitstack/moonjson@0.5.2",
 }

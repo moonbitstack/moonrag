@@ -3,7 +3,6 @@ import {
   "moonbitstack/moonrag/index",
   "moonbitstack/moonrag/load",
   "moonbitstack/moonrag/split",
-  "moonbitlang/async",
   "moonbitlang/core/json",
 }
 

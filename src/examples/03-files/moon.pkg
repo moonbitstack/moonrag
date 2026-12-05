@@ -1,6 +1,5 @@
 import {
   "moonbitstack/moonrag/load/file",
-  "moonbitlang/async",
   "moonbitlang/async/fs",
 }
 
