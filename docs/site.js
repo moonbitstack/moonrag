@@ -1,3 +1,4 @@
+try { if (performance.getEntriesByType?.("navigation")?.[0]?.type === "reload") sessionStorage.removeItem("moonrag-theme"); } catch {}
 // The page's own logic: a theme, a scrollbar that fades in, and two demos that call this library
 // compiled to JavaScript. Anything the library can answer is answered by the library; this file only
 // moves strings and numbers into the document.
@@ -9,7 +10,7 @@ addEventListener("scroll", markAtTop, { passive: true });
 markAtTop();
 
 const asked = new URLSearchParams(location.search).get("theme");
-const stored = localStorage.getItem("moonrag-theme");
+const stored = sessionStorage.getItem("moonrag-theme");
 if (asked === "light" || asked === "dark") root.dataset.theme = asked;
 else if (stored === "light" || stored === "dark") root.dataset.theme = stored;
 else root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -17,7 +18,7 @@ else root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "
 // Follow the system while the reader has not chosen a theme of their own; the choice is one value for
 // every page on the site, so a page opened later inherits it.
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (event) => {
-  if (!localStorage.getItem("moonrag-theme")) root.dataset.theme = event.matches ? "dark" : "light";
+  if (!sessionStorage.getItem("moonrag-theme")) root.dataset.theme = event.matches ? "dark" : "light";
 });
 
 const toggle = document.querySelector("[data-theme-toggle]");
@@ -25,7 +26,7 @@ if (toggle) {
   toggle.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = next;
-    localStorage.setItem("moonrag-theme", next);
+    sessionStorage.setItem("moonrag-theme", next);
   });
 }
 
