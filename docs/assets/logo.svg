@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>moonrag</title><g stroke="#4f5357" stroke-width="3" stroke-linecap="round"><path d="M17 47V9"/><path d="M17 47H57"/><path d="M17 47L5 59"/></g><circle cx="26" cy="39" r="2.8" fill="#b4b6b2"/><circle cx="54" cy="13" r="2.8" fill="#b4b6b2"/><circle cx="53" cy="47" r="2.8" fill="#b4b6b2"/><circle cx="21" cy="14" r="2.8" fill="#b4b6b2"/><circle cx="38" cy="28" r="14.5" fill="#002fa7" fill-opacity=".08" stroke="#002fa7" stroke-width="1.8" stroke-dasharray="3.2 2.8"/><path d="M38 28L48.5 33.5M38 28L30.5 18.5" stroke="#002fa7" stroke-width="2" stroke-linecap="round"/><circle cx="48.5" cy="33.5" r="3.2" fill="#002fa7"/><circle cx="30.5" cy="18.5" r="3.2" fill="#002fa7"/><circle cx="38" cy="28" r="4.4" fill="#fcfaf4" stroke="#002fa7" stroke-width="2.8"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>moonrag</title>
+  <defs>
+    <linearGradient id="rag-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b4fd8"/>
+      <stop offset="1" stop-color="#002fa7"/>
+    </linearGradient>
+    <linearGradient id="rag-beam" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#93c5fd" stop-opacity="0.25"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#rag-bg)"/>
+  <g stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round">
+    <path d="M18 46V16"/>
+    <path d="M18 46H48"/>
+    <path d="M18 46L11 53"/>
+  </g>
+  <path d="M18 46L41 23" stroke="url(#rag-beam)" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="24" cy="36" r="2.6" fill="#93c5fd" fill-opacity="0.65"/>
+  <circle cx="33" cy="40" r="2.4" fill="#93c5fd" fill-opacity="0.55"/>
+  <circle cx="26" cy="24" r="2.4" fill="#93c5fd" fill-opacity="0.55"/>
+  <circle cx="41" cy="23" r="9.5" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-opacity="0.9"/>
+  <circle cx="41" cy="23" r="4.2" fill="#ffffff"/>
+</svg>
