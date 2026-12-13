@@ -1,6 +1,6 @@
 name = "moonbitstack/moonweavte"
 
-version = "0.1.2"
+version = "0.1.3"
 
 readme = "README.md"
 
@@ -17,7 +17,7 @@ source = "src"
 preferred_target = "native"
 
 import {
-  "moonbitstack/moonrag@0.2.2",
-  "moonbitstack/moonjson@0.5.2",
+  "moonbitstack/moonrag@0.2.3",
+  "moonbitstack/moonjson@0.5.3",
   "moonbitlang/async@0.22.11",
 }

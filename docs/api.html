@@ -290,6 +290,7 @@
   strip_whitespace : Bool
   measure : (StringView) -&gt; Int32
 }</code></pre>
+<div class="member" id="split-tokensplitter-from_tokenizer"><pre class="sig scroll"><code>pub fn TokenSplitter::from_tokenizer(@moontoken.Tokenizer, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -&gt; Self raise</code></pre><p>A token splitter backed by a <code>@moontoken.Tokenizer</code>.</p></div>
 <div class="member" id="split-tokensplitter-new"><pre class="sig scroll"><code>pub fn TokenSplitter::new((StringView) -&gt; Int32, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -&gt; Self raise</code></pre><p>A splitter whose <code>chunk_size</code> and <code>chunk_overlap</code> are counted in <code>measure</code>&#x27;s units.  Defaults are <code>512</code> and <code>64</code> tokens, the window most embedding models accept. Raises <code>Empty</code> when <code>chunk_size</code> is not positive, and <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code>.</p></div>
 <div class="member" id="split-tokensplitter-split"><pre class="sig scroll"><code>pub fn TokenSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
 <div class="member" id="split-tokensplitter-split_text"><pre class="sig scroll"><code>pub fn TokenSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>The chunks <code>text</code> splits into, each within the token budget.</p></div>
@@ -352,8 +353,10 @@
 <h3 id="file-fns">Functions</h3>
 <div class="member" id="file-csv"><pre class="sig scroll"><code>pub async fn csv(String, has_header? : Bool) -&gt; Array[@moonrag.Document]</code></pre><p>The CSV file at <code>path</code>, one document per row.</p></div>
 <div class="member" id="file-html"><pre class="sig scroll"><code>pub async fn html(String) -&gt; Array[@moonrag.Document]</code></pre><p>The HTML file at <code>path</code>, as readable text.</p></div>
+<div class="member" id="file-join_path"><pre class="sig scroll"><code>pub fn join_path(StringView, StringView) -&gt; String raise</code></pre><p>Join directory and relative path using <code>moonglob</code>.</p></div>
 <div class="member" id="file-json"><pre class="sig scroll"><code>pub async fn json(String, text_key? : String) -&gt; Array[@moonrag.Document]</code></pre><p>The JSON file at <code>path</code>, one document per element when it holds an array.</p></div>
 <div class="member" id="file-markdown"><pre class="sig scroll"><code>pub async fn markdown(String) -&gt; Array[@moonrag.Document]</code></pre><p>The Markdown file at <code>path</code>, titled by its first heading.</p></div>
+<div class="member" id="file-match_glob"><pre class="sig scroll"><code>pub fn match_glob(StringView, StringView) -&gt; Bool raise</code></pre><p>Match a path against a glob pattern using <code>moonglob</code>.</p></div>
 <div class="member" id="file-read"><pre class="sig scroll"><code>pub async fn read(String) -&gt; String</code></pre><p>The whole file at <code>path</code> as text.  Raises whatever the filesystem raises for a missing or unreadable file, and refuses text that is not valid UTF-8 rather than substituting replacement characters — a corpus with a silently mangled encoding is worse than one that fails to load.</p></div>
 <div class="member" id="file-text"><pre class="sig scroll"><code>pub async fn text(String) -&gt; Array[@moonrag.Document]</code></pre><p>The file at <code>path</code> as one document.</p></div>
 </section>

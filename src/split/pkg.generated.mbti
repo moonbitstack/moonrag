@@ -5,6 +5,7 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "moonbitstack/moonrag",
+  "moonbitstack/moontoken",
 }
 
 // Values
@@ -76,6 +77,7 @@ pub struct TokenSplitter {
   strip_whitespace : Bool
   measure : (StringView) -> Int32
 }
+pub fn TokenSplitter::from_tokenizer(@moontoken.Tokenizer, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -> Self raise
 pub fn TokenSplitter::new((StringView) -> Int32, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -> Self raise
 pub fn TokenSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
 pub fn TokenSplitter::split_text(Self, String) -> Array[String]

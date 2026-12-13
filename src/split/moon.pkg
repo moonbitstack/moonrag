@@ -6,6 +6,7 @@ import {
   "moonbitstack/moonmd",
   "moonbitstack/moonxml",
   "moonbitstack/moonxml/html",
+  "moonbitstack/moontoken",
   "moonbitlang/core/json",
 }
 

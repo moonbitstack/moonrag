@@ -48,3 +48,15 @@ pub async fn markdown(path : String) -> Array[@moonrag.Document] {
 pub async fn html(path : String) -> Array[@moonrag.Document] {
   @moonrag.Loader::load(@load.HtmlLoader::new(path, read(path)))
 }
+
+///|
+/// Join directory and relative path using `moonglob`.
+pub fn join_path(base : StringView, child : StringView) -> String raise {
+  @moonglob.join_path(base, child)
+}
+
+///|
+/// Match a path against a glob pattern using `moonglob`.
+pub fn match_glob(pattern : StringView, path : StringView) -> Bool raise {
+  @moonglob.glob_match(pattern, path)
+}

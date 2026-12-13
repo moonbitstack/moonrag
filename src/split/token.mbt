@@ -37,6 +37,24 @@ pub fn TokenSplitter::new(
 }
 
 ///|
+/// A token splitter backed by a `@moontoken.Tokenizer`.
+pub fn TokenSplitter::from_tokenizer(
+  tokenizer : @moontoken.Tokenizer,
+  chunk_size~ : Int32 = 512,
+  chunk_overlap~ : Int32 = 64,
+  separator~ : String = " ",
+  strip_whitespace~ : Bool = true,
+) -> TokenSplitter raise {
+  TokenSplitter::new(
+    fn(s) { tokenizer.count(s) catch { _ => 0 } },
+    chunk_size~,
+    chunk_overlap~,
+    separator~,
+    strip_whitespace~,
+  )
+}
+
+///|
 /// The chunks `text` splits into, each within the token budget.
 pub fn TokenSplitter::split_text(
   self : TokenSplitter,

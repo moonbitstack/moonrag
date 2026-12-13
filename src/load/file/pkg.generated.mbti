@@ -10,9 +10,13 @@ pub async fn csv(String, has_header? : Bool) -> Array[@moonrag.Document]
 
 pub async fn html(String) -> Array[@moonrag.Document]
 
+pub fn join_path(StringView, StringView) -> String raise
+
 pub async fn json(String, text_key? : String) -> Array[@moonrag.Document]
 
 pub async fn markdown(String) -> Array[@moonrag.Document]
+
+pub fn match_glob(StringView, StringView) -> Bool raise
 
 pub async fn read(String) -> String
 

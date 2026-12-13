@@ -13,19 +13,7 @@ pub fn dot_product(
   guard left.length() == right.length() else {
     raise Mismatch(got=right.length(), want=left.length())
   }
-  let mut sum = 0.0
-  let mut compensation = 0.0
-  for i, a in left {
-    let term = a * right[i]
-    let total = sum + term
-    if total.abs() >= term.abs() {
-      compensation = compensation + (sum - total + term)
-    } else {
-      compensation = compensation + (term - total + sum)
-    }
-    sum = total
-  }
-  sum + compensation
+  @dist.dot(left, right)
 }
 
 ///|
@@ -59,12 +47,7 @@ pub fn cosine_similarity(
   guard left.length() == right.length() else {
     raise Mismatch(got=right.length(), want=left.length())
   }
-  let left_norm = magnitude(left)
-  let right_norm = magnitude(right)
-  if left_norm == 0.0 || right_norm == 0.0 {
-    return 0.0
-  }
-  dot_product(left, right) / (left_norm * right_norm)
+  1.0 - @dist.cos(left, right)
 }
 
 ///|
@@ -80,20 +63,7 @@ pub fn euclidean_distance(
   guard left.length() == right.length() else {
     raise Mismatch(got=right.length(), want=left.length())
   }
-  let mut sum = 0.0
-  let mut compensation = 0.0
-  for i, value in left {
-    let delta = value - right[i]
-    let term = delta * delta
-    let total = sum + term
-    if total.abs() >= term.abs() {
-      compensation = compensation + (sum - total + term)
-    } else {
-      compensation = compensation + (term - total + sum)
-    }
-    sum = total
-  }
-  (sum + compensation).sqrt()
+  @dist.l2(left, right)
 }
 
 ///|

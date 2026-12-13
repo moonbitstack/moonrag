@@ -29,62 +29,26 @@ pub fn CsvLoader::new(
 ///|
 /// The records of a CSV text, each a list of fields.
 fn parse_csv(text : String, delimiter : Char) -> Array[Array[String]] raise {
-  let records : Array[Array[String]] = []
-  let fields : Array[String] = []
-  let field = StringBuilder()
-  let chars = text.to_array()
-  let mut quoted = false
-  let mut started = false
-  let mut i = 0
-  let end_field = () => {
-    fields.push(field.to_string())
-    field.reset()
-    started = true
+  let dialect : @mooncsv.Dialect = {
+    ..@mooncsv.Dialect::csv(),
+    delimiter: delimiter.to_int().to_byte(),
+    has_header: false,
+    flexible_arity: true,
   }
-
-  while i < chars.length() {
-    let char = chars[i]
-    if quoted {
-      if char == '"' {
-        if i + 1 < chars.length() && chars[i + 1] == '"' {
-          // A doubled quote inside a quoted field is one quote.
-          field.write_char('"')
-          i = i + 2
-          continue
-        }
-        quoted = false
-      } else {
-        field.write_char(char)
-      }
-    } else if char == '"' && field.to_string() == "" {
-      quoted = true
-      started = true
-    } else if char == delimiter {
-      end_field()
-    } else if char == '\n' {
-      end_field()
-      records.push(fields.copy())
-      fields.clear()
-      started = false
-    } else if char == '\r' {
-      // Half of a CRLF pair, or a stray carriage return: either way not content.
-      ()
-    } else {
-      field.write_char(char)
-      started = true
-    }
-    i = i + 1
+  let (_, rows) = @mooncsv.parse_string(text[:], dialect~) catch {
+    @mooncsv.UnterminatedQuote(line~, col~) =>
+      raise @moonrag.Malformed(
+        at=line,
+        why="unterminated quoted field at line \{line} col \{col}",
+      )
+    @mooncsv.BareQuote(line~, col~) =>
+      raise @moonrag.Malformed(
+        at=line,
+        why="bare quote at line \{line} col \{col}",
+      )
+    _ => raise @moonrag.Malformed(at=0, why="invalid csv")
   }
-  if quoted {
-    raise @moonrag.Malformed(at=i, why="unterminated quoted field")
-  }
-  if started || field.to_string() != "" || fields.length() > 0 {
-    fields.push(field.to_string())
-    if fields.length() > 1 || fields[0] != "" {
-      records.push(fields)
-    }
-  }
-  records
+  rows.map(fn(r) { r.fields().to_owned() })
 }
 
 ///|

@@ -4,6 +4,7 @@ import {
   "moonbitstack/moonrag",
   "moonbitstack/moonrag/split",
   "moonbitstack/moonjson",
+  "moonbitstack/mooncsv",
   "moonbitlang/core/json",
 }
 
