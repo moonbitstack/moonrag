@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonrag/laws"
+
+// Values
+pub fn chunk_stride_positive(Int32, Int32) -> Int32
+
+pub fn incremental_index_count_non_negative(Int32, Int32, Int32) -> Int32
+
+pub fn mmr_lambda_complement(Int32) -> Int32
+
+pub fn top_k_bounded_by_corpus(Int32, Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

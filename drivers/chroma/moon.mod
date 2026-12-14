@@ -1,6 +1,6 @@
 name = "moonbitstack/moonchroma"
 
-version = "0.1.3"
+version = "0.1.4"
 
 readme = "README.md"
 
@@ -17,7 +17,7 @@ source = "src"
 preferred_target = "native"
 
 import {
-  "moonbitstack/moonrag@0.2.3",
+  "moonbitstack/moonrag@0.2.4",
   "moonbitstack/moonjson@0.5.3",
   "moonbitlang/async@0.22.11",
 }

@@ -31,13 +31,13 @@ source = "src"
 
 import {
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moondb@0.3.3",
-  "moonbitstack/moonpostgres@0.7.3",
-  "moonbitstack/moonrag@0.2.1",
-  "moonbitstack/moonqdrant@0.1.1",
-  "moonbitstack/moonchroma@0.1.1",
-  "moonbitstack/moonweavte@0.1.1",
-  "moonbitstack/moonmilvus@0.1.1",
-  "moonbitstack/moonsqlite@0.4.3",
-  "moonbitstack/moonmysql@0.8.3",
+  "moonbitstack/moondb@0.4.3",
+  "moonbitstack/moonpostgres@0.7.5",
+  "moonbitstack/moonrag@0.2.4",
+  "moonbitstack/moonqdrant@0.1.4",
+  "moonbitstack/moonchroma@0.1.4",
+  "moonbitstack/moonweavte@0.1.4",
+  "moonbitstack/moonmilvus@0.1.4",
+  "moonbitstack/moonsqlite@0.4.5",
+  "moonbitstack/moonmysql@0.8.5",
 }
