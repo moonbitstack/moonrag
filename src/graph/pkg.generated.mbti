@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonrag/graph"
+
+import {
+  "moonbitstack/moonpgq",
+  "moonbitstack/moonpgq/cypher",
+  "moonbitstack/moonpgq/memory",
+  "moonbitstack/moonrag",
+}
+
+// Values
+pub fn in_memory_store() -> @memory.Store
+
+// Errors
+
+// Types and methods
+pub struct GraphRag {
+  graph : &@moonpgq.Graph
+  docs : Map[String, @moonrag.Document]
+}
+pub fn GraphRag::expand_entity(Self, String, hops? : Int32, edge_labels? : Array[String]) -> Array[(String, Int32)]
+pub fn GraphRag::hybrid_retrieve(Self, ArrayView[@moonrag.Scored], entity_key? : String, hops? : Int32, decay? : Double, limit? : Int32) -> Array[@moonrag.Scored]
+pub fn GraphRag::new(&@moonpgq.Graph) -> Self
+pub fn GraphRag::query_cypher(Self, StringView, parameters? : Array[(String, @moonpgq.Value)]) -> @cypher.Table raise @moonpgq.Refused
+pub fn GraphRag::register_doc(Self, String, @moonrag.Document) -> Unit
+
+// Type aliases
+
+// Traits
