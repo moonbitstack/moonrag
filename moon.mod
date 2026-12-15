@@ -76,4 +76,5 @@ import {
   "moonbitstack/moonvec@0.2.0",
   "moonbitstack/moonglob@0.0.1",
   "moonbitstack/moontoken@0.3.2",
+  "moonbitstack/moonucd@0.2.2",
 }

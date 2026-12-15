@@ -6,12 +6,17 @@ import {
   "moonbitlang/core/json",
   "moonbitstack/moonrag",
   "moonbitstack/moontoken",
+  "moonbitstack/moonucd/normalize",
 }
 
 // Values
+pub fn grapheme_count(StringView) -> Int32
+
 pub fn html_text(String) -> String
 
 pub fn html_title(String) -> String?
+
+pub fn normalize_text(StringView, form? : @normalize.Form) -> String
 
 // Errors
 
@@ -82,6 +87,28 @@ pub fn TokenSplitter::new((StringView) -> Int32, chunk_size? : Int32, chunk_over
 pub fn TokenSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
 pub fn TokenSplitter::split_text(Self, String) -> Array[String]
 pub impl @moonrag.Splitter for TokenSplitter
+
+pub struct UnicodeSplitter {
+  chunk_size : Int32
+  chunk_overlap : Int32
+  unit : UnicodeUnit
+  normalize_form : @normalize.Form?
+  strip_whitespace : Bool
+  add_start_index : Bool
+  measure : (StringView) -> Int32
+}
+pub fn UnicodeSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, unit? : UnicodeUnit, normalize_form? : @normalize.Form?, strip_whitespace? : Bool, add_start_index? : Bool, measure? : (StringView) -> Int32) -> Self raise
+pub fn UnicodeSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub fn UnicodeSplitter::split_text(Self, String) -> Array[String]
+pub fn UnicodeSplitter::split_with_offsets(Self, String) -> Array[(String, Int32)]
+pub impl @moonrag.Splitter for UnicodeSplitter
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UnicodeUnit {
+  Sentence
+  Word
+  Grapheme
+}
 
 // Type aliases
 

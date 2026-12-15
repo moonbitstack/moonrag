@@ -7,6 +7,8 @@ import {
   "moonbitstack/moonxml",
   "moonbitstack/moonxml/html",
   "moonbitstack/moontoken",
+  "moonbitstack/moonucd/normalize",
+  "moonbitstack/moonucd/segment",
   "moonbitlang/core/json",
 }
 

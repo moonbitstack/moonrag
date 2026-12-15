@@ -295,9 +295,35 @@
 <div class="member" id="split-tokensplitter-split"><pre class="sig scroll"><code>pub fn TokenSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
 <div class="member" id="split-tokensplitter-split_text"><pre class="sig scroll"><code>pub fn TokenSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>The chunks <code>text</code> splits into, each within the token budget.</p></div>
 </article>
+<article class="api" id="split-unicodesplitter"><h3><span class="kind">struct</span>UnicodeSplitter</h3>
+<p>Cuts multilingual text along Unicode UAX #29 boundaries (sentences, words, grapheme clusters) after optional normalization, never splitting inside a combining sequence or ZWJ emoji cluster.</p>
+<pre class="sig scroll"><code>pub struct UnicodeSplitter {
+  chunk_size : Int32
+  chunk_overlap : Int32
+  unit : UnicodeUnit
+  normalize_form : @normalize.Form?
+  strip_whitespace : Bool
+  add_start_index : Bool
+  measure : (StringView) -&gt; Int32
+}</code></pre>
+<div class="member" id="split-unicodesplitter-new"><pre class="sig scroll"><code>pub fn UnicodeSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, unit? : UnicodeUnit, normalize_form? : @normalize.Form?, strip_whitespace? : Bool, add_start_index? : Bool, measure? : (StringView) -&gt; Int32) -&gt; Self raise</code></pre><p>Create a Unicode-aware splitter measuring in extended grapheme clusters unless <code>measure</code> is supplied.  Raises <code>Empty</code> when <code>chunk_size</code> is not positive, and <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code>.</p></div>
+<div class="member" id="split-unicodesplitter-split"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="split-unicodesplitter-split_text"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>Normalize <code>text</code> (when configured) and split it into chunks along UAX #29 boundaries.</p></div>
+<div class="member" id="split-unicodesplitter-split_with_offsets"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split_with_offsets(Self, String) -&gt; Array[(String, Int32)]</code></pre><p>Split <code>text</code> into chunks paired with their starting UTF-16 offset in the normalized text.</p></div>
+</article>
+<article class="api" id="split-unicodeunit"><h3><span class="kind">enum</span>UnicodeUnit</h3>
+<p>Boundary granularity used by <code>UnicodeSplitter</code>.</p>
+<pre class="sig scroll"><code>pub(all) enum UnicodeUnit {
+  Sentence
+  Word
+  Grapheme
+}</code></pre>
+</article>
 <h3 id="split-fns">Functions</h3>
+<div class="member" id="split-grapheme_count"><pre class="sig scroll"><code>pub fn grapheme_count(StringView) -&gt; Int32</code></pre><p>Count extended grapheme clusters in <code>text</code> (UAX #29).</p></div>
 <div class="member" id="split-html_text"><pre class="sig scroll"><code>pub fn html_text(String) -&gt; String</code></pre><p>The readable text of a HTML page: block boundaries become line breaks, markup, scripts, styles and headings-of-nothing are dropped. A loader and a splitter both read a page through this, so they cannot disagree about what it says.</p></div>
 <div class="member" id="split-html_title"><pre class="sig scroll"><code>pub fn html_title(String) -&gt; String?</code></pre><p>The page title: <code>&lt;title&gt;</code>, or the first <code>h1</code> when the page has none.</p></div>
+<div class="member" id="split-normalize_text"><pre class="sig scroll"><code>pub fn normalize_text(StringView, form? : @normalize.Form) -&gt; String</code></pre><p>Normalize <code>text</code> using the selected Unicode normalization form (<code>NFC</code> by default).</p></div>
 </section>
 <section id="load-top"><h2>load</h2><p>Text, CSV, JSON, Markdown and HTML into documents, from bytes already in memory.</p>
 <article class="api" id="load-csvloader"><h3><span class="kind">struct</span>CsvLoader</h3>
@@ -446,6 +472,8 @@
 <a href="#split-markdownsplitter">MarkdownSplitter</a>
 <a href="#split-recursivesplitter">RecursiveSplitter</a>
 <a href="#split-tokensplitter">TokenSplitter</a>
+<a href="#split-unicodesplitter">UnicodeSplitter</a>
+<a href="#split-unicodeunit">UnicodeUnit</a>
 <a href="#split-fns">Functions</a>
 </div>
 <div class="group"><b>load</b>
