@@ -110,6 +110,23 @@ Heading text lands in the metadata under the key you chose, and every chunk carr
 down to it. A `#` inside a fenced code block is not a heading, and a code block is emitted whole however
 long it is. A level you do not list does not split — it stays in the text of the section above.
 
+## Split multilingual text along Unicode boundaries
+
+```moonbit
+let nfc = @split.normalize_text("cafe\u{0301}"[:])
+assert_eq(@split.grapheme_count(nfc[:]), 4)
+
+let splitter = @split.UnicodeSplitter::new(
+  chunk_size=6,
+  chunk_overlap=0,
+  unit=@split.UnicodeUnit::Sentence,
+)
+let chunks = splitter.split_text("第一句。第二句！Cafe\u{0301}?")
+assert_eq(chunks, ["第一句。", "第二句！", "Café?"])
+```
+
+`UnicodeSplitter` normalizes input (default `NFC`) and segments by `UnicodeUnit` (`Sentence`, `Word`, or `Grapheme`), measuring in extended grapheme clusters via `grapheme_count` so combining marks and ZWJ emoji stay intact.
+
 ## Keep the vectors in a database
 
 ```moonbit

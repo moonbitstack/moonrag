@@ -277,6 +277,22 @@ assert_eq(sections[1].str_meta("h2"), Some("Search"))
 
 A section longer than the budget is cut again by the recursive splitter with the same heading path, so no chunk outgrows an embedding window.
 
+**Unicode** normalizes text (`normalize_text`, defaulting to `NFC`) and cuts along UAX #29 `Sentence`, `Word`, or `Grapheme` boundaries (`UnicodeUnit`) while measuring in extended grapheme clusters (`grapheme_count`) so combining marks and ZWJ emoji are never split in half:
+
+```moonbit
+let nfc = @split.normalize_text("cafe\u{0301}"[:])
+assert_eq(nfc, "café")
+assert_eq(@split.grapheme_count("👨‍👩‍👧‍👦"[:]), 1)
+
+let splitter = @split.UnicodeSplitter::new(
+  chunk_size=6,
+  chunk_overlap=0,
+  unit=@split.UnicodeUnit::Sentence,
+)
+let unicode_chunks = splitter.split_text("第一句。第二句！Cafe\u{0301}?")
+assert_eq(unicode_chunks, ["第一句。", "第二句！", "Café?"])
+```
+
 ## Loading
 
 | Format | What a document is | Metadata |
@@ -362,6 +378,7 @@ has to answer. Without it they print why they did nothing and return.
 | 02 | [`store`](src/examples/02-store/) | add, filter, rank, rerank with MMR, delete |
 | 03 | [`files`](src/examples/03-files/) | the file front end over a real temporary directory |
 | 04 | [`markdown`](src/examples/04-markdown/) | one chunk per heading, the path in the metadata, a code block kept whole |
+| 05 | [`unicode-split`](src/examples/05-unicode-split/) | Unicode normalization, grapheme counting, and UAX #29 multilingual splitting |
 
 ```shell
 moon run src/examples/01-ingest --target native
