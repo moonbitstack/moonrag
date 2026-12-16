@@ -384,6 +384,10 @@ has to answer. Without it they print why they did nothing and return.
 moon run src/examples/01-ingest --target native
 ```
 
+## Conformance
+
+Chunking and retrieval invariants are formally proved via `moon prove src/laws` in the parallel `conformance` CI job, alongside live vector-store integration suites.
+
 ## License
 
 Apache-2.0.
