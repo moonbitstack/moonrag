@@ -1,6 +1,6 @@
 name = "moonbitstack/moonrag"
 
-version = "0.2.7"
+version = "0.2.8"
 
 readme = "README.md"
 
@@ -71,11 +71,11 @@ import {
   "moonbitstack/moonxml@0.2.2",
   "moonbitstack/mooncrypt@0.5.4",
   "moonbitstack/moonbase@0.5.3",
-  "moonbitstack/moonjson@0.5.3",
-  "moonbitstack/mooncsv@0.1.0",
-  "moonbitstack/moonvec@0.2.2",
-  "moonbitstack/moonglob@0.1.0",
-  "moonbitstack/moontoken@0.3.3",
+  "moonbitstack/moonjson@0.5.4",
+  "moonbitstack/mooncsv@0.1.1",
+  "moonbitstack/moonvec@0.2.3",
+  "moonbitstack/moonglob@0.1.1",
+  "moonbitstack/moontoken@0.3.4",
   "moonbitstack/moonucd@0.2.2",
-  "moonbitstack/moonpgq@0.1.1",
+  "moonbitstack/moonpgq@0.1.2",
 }
