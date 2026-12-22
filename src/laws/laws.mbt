@@ -60,3 +60,25 @@ pub fn incremental_index_count_non_negative(
 } {
   existing - removed + added
 }
+
+///|
+pub fn rrf_rank_denom_positive(
+  k : Int32,
+  rank_idx : Int32,
+) -> Int32 where {
+  proof_require: k >= 1 && k <= 10000 && rank_idx >= 0 && rank_idx <= 100000,
+  proof_ensure: res => res >= 2,
+} {
+  k + rank_idx + 1
+}
+
+///|
+pub fn bm25_tf_count_non_negative(
+  tf : Int32,
+  doc_len : Int32,
+) -> Bool where {
+  proof_require: tf >= 0 && doc_len >= 0 && tf <= doc_len && doc_len <= 1000000,
+  proof_ensure: res => res,
+} {
+  tf >= 0 && tf <= doc_len
+}

@@ -18,6 +18,10 @@ pub fn html_title(String) -> String?
 
 pub fn normalize_text(StringView, form? : @normalize.Form) -> String
 
+pub fn split_code(StringView, max_chars? : Int32) -> Array[String]
+
+pub fn split_semantic(ArrayView[String], ArrayView[Array[Double]], threshold? : Double) -> Array[String]
+
 // Errors
 
 // Types and methods

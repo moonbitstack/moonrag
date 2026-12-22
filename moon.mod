@@ -1,6 +1,6 @@
 name = "moonbitstack/moonrag"
 
-version = "0.2.9"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -57,7 +57,6 @@ keywords = [
   "knowledge-base",
   "context-window",
   "async",
-  "moonbit",
 ]
 
 description = "Documents, splitting, vector stores and retrieval for MoonBit. Embeddings come through a contract, so no model is needed."
@@ -73,9 +72,9 @@ import {
   "moonbitstack/moonbase@0.6.0",
   "moonbitstack/moonjson@0.5.5",
   "moonbitstack/mooncsv@0.1.2",
-  "moonbitstack/moonvec@0.2.4",
+  "moonbitstack/moonvec@0.2.5",
   "moonbitstack/moonglob@0.1.1",
-  "moonbitstack/moontoken@0.3.5",
+  "moonbitstack/moontoken@0.3.6",
   "moonbitstack/moonucd@0.2.2",
-  "moonbitstack/moonpgq@0.1.3",
+  "moonbitstack/moonpgq@0.1.4",
 }

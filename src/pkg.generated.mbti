@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn colbert_max_sim(ArrayView[Array[Double]], ArrayView[Array[Double]]) -> Double raise
+
 pub fn cosine_similarity(ArrayView[Double], ArrayView[Double]) -> Double raise
 
 pub fn dot_product(ArrayView[Double], ArrayView[Double]) -> Double raise
@@ -19,7 +21,11 @@ pub fn mmr(ArrayView[Double], ArrayView[Candidate], limit~ : Int32, lambda? : Do
 
 pub fn normalized(ArrayView[Double]) -> Array[Double]
 
+pub fn parse_self_query(StringView, ArrayView[String]) -> SelfQuery
+
 pub fn rank(Array[Scored], Int32) -> Array[Scored]
+
+pub fn rrf_fuse(ArrayView[Array[Scored]], limit? : Int32, k? : Double) -> Array[Scored]
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -35,6 +41,20 @@ pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct Bm25Index {
+  docs : Array[Document]
+  tfs : Array[Map[String, Int32]]
+  lens : Array[Int32]
+  df : Map[String, Int32]
+  mut total_len : Int32
+  k1 : Double
+  b : Double
+}
+pub fn Bm25Index::add(Self, Document) -> Unit
+pub fn Bm25Index::length(Self) -> Int32
+pub fn Bm25Index::new(k1? : Double, b? : Double) -> Self
+pub fn Bm25Index::search(Self, StringView, limit? : Int32) -> Array[Scored]
+
 pub(all) struct Candidate {
   document : Document
   vector : Array[Double]
@@ -124,6 +144,14 @@ pub fn Order::equal(Self, Self) -> Bool
 pub fn Order::not_equal(Self, Self) -> Bool
 pub fn Order::to_repr(Self) -> @debug.Repr
 
+pub struct ParentChildIndex {
+  parents : Map[String, Document]
+  child_to_parent : Map[String, String]
+}
+pub fn ParentChildIndex::expand(Self, ArrayView[Scored], limit? : Int32) -> Array[Scored]
+pub fn ParentChildIndex::new() -> Self
+pub fn ParentChildIndex::register(Self, Document, ArrayView[String]) -> Unit
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Scored {
   document : Document
@@ -137,6 +165,11 @@ pub fn Scored::to_json(Self) -> @json.Json
 pub fn Scored::to_repr(Self) -> @debug.Repr
 pub impl @json.FromJson for Scored
 pub impl @json.ToJson for Scored
+
+pub struct SelfQuery {
+  query : String
+  filter : Filter?
+}
 
 pub struct SimilarityRetriever {
   embedder : &Embedder

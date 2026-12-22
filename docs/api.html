@@ -78,6 +78,22 @@
   Unsupported(what~ : String)
 }</code></pre>
 </article>
+<article class="api" id="moonrag-bm25index"><h3><span class="kind">struct</span>Bm25Index</h3>
+<p>Okapi BM25 sparse inverted index over [<code>Document</code>] items.</p>
+<pre class="sig scroll"><code>pub struct Bm25Index {
+  docs : Array[Document]
+  tfs : Array[Map[String, Int32]]
+  lens : Array[Int32]
+  df : Map[String, Int32]
+  mut total_len : Int32
+  k1 : Double
+  b : Double
+}</code></pre>
+<div class="member" id="moonrag-bm25index-add"><pre class="sig scroll"><code>pub fn Bm25Index::add(Self, Document) -&gt; Unit</code></pre><p>Add a document to the inverted index.</p></div>
+<div class="member" id="moonrag-bm25index-length"><pre class="sig scroll"><code>pub fn Bm25Index::length(Self) -&gt; Int32</code></pre><p>Number of indexed documents.</p></div>
+<div class="member" id="moonrag-bm25index-new"><pre class="sig scroll"><code>pub fn Bm25Index::new(k1? : Double, b? : Double) -&gt; Self</code></pre><p>Create an empty [<code>Bm25Index</code>] with standard Okapi parameters (<code>k1 = 1.5</code>, <code>b = 0.75</code>).</p></div>
+<div class="member" id="moonrag-bm25index-search"><pre class="sig scroll"><code>pub fn Bm25Index::search(Self, StringView, limit? : Int32) -&gt; Array[Scored]</code></pre><p>Search the index for <code>query</code>, returning up to <code>limit</code> scored documents.</p></div>
+</article>
 <article class="api" id="moonrag-candidate"><h3><span class="kind">struct</span>Candidate</h3>
 <p>A document together with the vector it was embedded to.  MMR reranks by comparing candidates with each other, and a score alone cannot do that: the vectors have to travel with the documents.</p>
 <pre class="sig scroll"><code>pub(all) struct Candidate {
@@ -162,6 +178,16 @@
   Greater
 }</code></pre>
 </article>
+<article class="api" id="moonrag-parentchildindex"><h3><span class="kind">struct</span>ParentChildIndex</h3>
+<p>Maps child chunk IDs back to parent [<code>Document</code>] instances for context expansion.</p>
+<pre class="sig scroll"><code>pub struct ParentChildIndex {
+  parents : Map[String, Document]
+  child_to_parent : Map[String, String]
+}</code></pre>
+<div class="member" id="moonrag-parentchildindex-expand"><pre class="sig scroll"><code>pub fn ParentChildIndex::expand(Self, ArrayView[Scored], limit? : Int32) -&gt; Array[Scored]</code></pre><p>Expand ranked child <code>hits</code> into unique parent documents preserving highest child score order up to <code>limit</code>.</p></div>
+<div class="member" id="moonrag-parentchildindex-new"><pre class="sig scroll"><code>pub fn ParentChildIndex::new() -&gt; Self</code></pre><p>Create an empty [<code>ParentChildIndex</code>].</p></div>
+<div class="member" id="moonrag-parentchildindex-register"><pre class="sig scroll"><code>pub fn ParentChildIndex::register(Self, Document, ArrayView[String]) -&gt; Unit</code></pre><p>Register a <code>parent</code> document along with its indexed child chunk IDs.</p></div>
+</article>
 <article class="api" id="moonrag-scored"><h3><span class="kind">struct</span>Scored</h3>
 <p>A document and the score it earned: what one search returns.</p>
 <pre class="sig scroll"><code>pub(all) struct Scored {
@@ -171,6 +197,13 @@
 <div class="member" id="moonrag-scored-documents"><pre class="sig scroll"><code>pub fn Scored::documents(ArrayView[Self]) -&gt; Array[Document]</code></pre><p>The documents in <code>hits</code>, dropping the scores.</p></div>
 <div class="member" id="moonrag-scored-from_json"><pre class="sig scroll"><code>pub fn Scored::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</code></pre></div>
 <div class="member" id="moonrag-scored-to_json"><pre class="sig scroll"><code>pub fn Scored::to_json(Self) -&gt; @json.Json</code></pre></div>
+</article>
+<article class="api" id="moonrag-selfquery"><h3><span class="kind">struct</span>SelfQuery</h3>
+<p>Parsed self-query result: cleaned semantic query plus optional safe filter.</p>
+<pre class="sig scroll"><code>pub struct SelfQuery {
+  query : String
+  filter : Filter?
+}</code></pre>
 </article>
 <article class="api" id="moonrag-similarityretriever"><h3><span class="kind">struct</span>SimilarityRetriever</h3>
 <p>Ranks documents by cosine similarity to the query, and returns the best <code>limit</code>.</p>
@@ -215,13 +248,16 @@
 }</code></pre>
 </article>
 <h3 id="moonrag-fns">Functions</h3>
+<div class="member" id="moonrag-colbert_max_sim"><pre class="sig scroll"><code>pub fn colbert_max_sim(ArrayView[Array[Double]], ArrayView[Array[Double]]) -&gt; Double raise</code></pre><p>ColBERT late-interaction <code>MaxSim</code> score: <code>sum_i max_j (q_i . d_j)</code> over token-level embedding matrices.</p></div>
 <div class="member" id="moonrag-cosine_similarity"><pre class="sig scroll"><code>pub fn cosine_similarity(ArrayView[Double], ArrayView[Double]) -&gt; Double raise</code></pre><p>The cosine similarity of two vectors, in <code>[-1, 1]</code>: <code>1</code> for the same direction, <code>0</code> for orthogonal vectors or when either is all zeros, <code>-1</code> for opposite directions.  Raises <code>Mismatch</code> when the lengths differ. Cosine ignores magnitude, so a long document and a short one about the same thing score alike — which is why it is the usual ranking metric for text.</p></div>
 <div class="member" id="moonrag-dot_product"><pre class="sig scroll"><code>pub fn dot_product(ArrayView[Double], ArrayView[Double]) -&gt; Double raise</code></pre><p>The dot product of two vectors of the same length.  Raises <code>Mismatch</code> when the lengths differ.</p></div>
 <div class="member" id="moonrag-euclidean_distance"><pre class="sig scroll"><code>pub fn euclidean_distance(ArrayView[Double], ArrayView[Double]) -&gt; Double raise</code></pre><p>The Euclidean distance between two vectors: <code>0</code> for identical vectors, larger for further ones.  Raises <code>Mismatch</code> when the lengths differ. Use it when the embedding model was trained on it; ranking by distance ascending and by similarity descending agree only for normalised vectors, so the two are kept apart rather than folded into one.</p></div>
 <div class="member" id="moonrag-magnitude"><pre class="sig scroll"><code>pub fn magnitude(ArrayView[Double]) -&gt; Double</code></pre><p>The Euclidean norm of a vector.</p></div>
 <div class="member" id="moonrag-mmr"><pre class="sig scroll"><code>pub fn mmr(ArrayView[Double], ArrayView[Candidate], limit~ : Int32, lambda? : Double) -&gt; Array[Scored] raise</code></pre><p>Pick up to <code>limit</code> candidates that are relevant to <code>query</code> and unlike each other.  Each round scores every remaining candidate as <code>lambda * similarity to the query - (1 - lambda) * highest similarity to an already picked one</code>, and takes the best; <code>lambda = 1</code> degenerates to plain similarity, <code>lambda = 0</code> to &quot;show me the most novel document&quot;. Ties go to the earlier candidate, so the result is deterministic.  Raises <code>Mismatch</code> when a candidate vector&#x27;s length differs from the query&#x27;s.</p></div>
 <div class="member" id="moonrag-normalized"><pre class="sig scroll"><code>pub fn normalized(ArrayView[Double]) -&gt; Array[Double]</code></pre><p><code>vector</code> scaled to unit length; an all-zero vector comes back unchanged rather than as NaNs.</p></div>
+<div class="member" id="moonrag-parse_self_query"><pre class="sig scroll"><code>pub fn parse_self_query(StringView, ArrayView[String]) -&gt; SelfQuery</code></pre><p>Extract <code>key=value</code> tokens matching <code>allowed_fields</code> into a conjunction [<code>Filter</code>]; unknown keys stay in the free-text semantic query so untrusted prompts cannot invent metadata columns.</p></div>
 <div class="member" id="moonrag-rank"><pre class="sig scroll"><code>pub fn rank(Array[Scored], Int32) -&gt; Array[Scored]</code></pre><p><code>hits</code> sorted by score descending — equal scores keep their arrival order — cut to <code>limit</code>.  The sort is stable on purpose: with a small corpus, several documents tie at cosine <code>1.0</code>, and a caller re-running a search expects the same three each time.</p></div>
+<div class="member" id="moonrag-rrf_fuse"><pre class="sig scroll"><code>pub fn rrf_fuse(ArrayView[Array[Scored]], limit? : Int32, k? : Double) -&gt; Array[Scored]</code></pre><p>Fuse multiple ranked retrieval lists using Reciprocal Rank Fusion <code>sum(1 / (k + rank_i))</code> (Cormack et al., <code>k = 60</code> default).</p></div>
 </section>
 <section id="split-top"><h2>split</h2><p>Cutting a document into chunks: recursive separators, a token budget, Markdown sections and HTML sections.</p>
 <article class="api" id="split-htmlsplitter"><h3><span class="kind">struct</span>HtmlSplitter</h3>
@@ -324,6 +360,8 @@
 <div class="member" id="split-html_text"><pre class="sig scroll"><code>pub fn html_text(String) -&gt; String</code></pre><p>The readable text of a HTML page: block boundaries become line breaks, markup, scripts, styles and headings-of-nothing are dropped. A loader and a splitter both read a page through this, so they cannot disagree about what it says.</p></div>
 <div class="member" id="split-html_title"><pre class="sig scroll"><code>pub fn html_title(String) -&gt; String?</code></pre><p>The page title: <code>&lt;title&gt;</code>, or the first <code>h1</code> when the page has none.</p></div>
 <div class="member" id="split-normalize_text"><pre class="sig scroll"><code>pub fn normalize_text(StringView, form? : @normalize.Form) -&gt; String</code></pre><p>Normalize <code>text</code> using the selected Unicode normalization form (<code>NFC</code> by default).</p></div>
+<div class="member" id="split-split_code"><pre class="sig scroll"><code>pub fn split_code(StringView, max_chars? : Int32) -&gt; Array[String]</code></pre><p>Split <code>source</code> into chunks respecting top-level declaration boundaries and keeping each chunk under <code>max_chars</code> when possible.</p></div>
+<div class="member" id="split-split_semantic"><pre class="sig scroll"><code>pub fn split_semantic(ArrayView[String], ArrayView[Array[Double]], threshold? : Double) -&gt; Array[String]</code></pre><p>Split <code>sentences</code> at semantic topic boundaries where adjacent embedding cosine similarity drops below <code>threshold</code>.</p></div>
 </section>
 <section id="load-top"><h2>load</h2><p>Text, CSV, JSON, Markdown and HTML into documents, from bytes already in memory.</p>
 <article class="api" id="load-csvloader"><h3><span class="kind">struct</span>CsvLoader</h3>
@@ -449,6 +487,7 @@
             <div class="toc">
               <div class="group"><b>moonrag</b>
 <a href="#moonrag-refused">Refused</a>
+<a href="#moonrag-bm25index">Bm25Index</a>
 <a href="#moonrag-candidate">Candidate</a>
 <a href="#moonrag-document">Document</a>
 <a href="#moonrag-filter">Filter</a>
@@ -456,7 +495,9 @@
 <a href="#moonrag-inmemoryvectorstore">InMemoryVectorStore</a>
 <a href="#moonrag-mmrretriever">MmrRetriever</a>
 <a href="#moonrag-order">Order</a>
+<a href="#moonrag-parentchildindex">ParentChildIndex</a>
 <a href="#moonrag-scored">Scored</a>
+<a href="#moonrag-selfquery">SelfQuery</a>
 <a href="#moonrag-similarityretriever">SimilarityRetriever</a>
 <a href="#moonrag-embedder">Embedder</a>
 <a href="#moonrag-loader">Loader</a>
