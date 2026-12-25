@@ -1,6 +1,6 @@
 name = "moonbitstack/moonqdrant"
 
-version = "0.1.7"
+version = "0.1.8"
 
 readme = "README.md"
 
@@ -8,7 +8,7 @@ license = "Apache-2.0"
 
 repository = "https://github.com/moonbitstack/moonrag"
 
-keywords = [ "moonrag", "qdrant", "vector-store", "vector-database", "moonbit" ]
+keywords = [ "moonrag", "qdrant", "vector-store", "vector-database" ]
 
 description = "A Qdrant vector store for moonbitstack/moonrag, over Qdrant's REST API."
 
@@ -17,7 +17,7 @@ source = "src"
 preferred_target = "native"
 
 import {
-  "moonbitstack/moonrag@0.2.9",
-  "moonbitstack/moonjson@0.5.5",
+  "moonbitstack/moonrag@0.3.1",
+  "moonbitstack/moonjson@0.6.1",
   "moonbitlang/async@0.22.11",
 }
