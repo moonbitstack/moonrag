@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonrag"
 
 import {
@@ -166,7 +166,7 @@ pub fn Scored::to_repr(Self) -> @debug.Repr
 pub impl @json.FromJson for Scored
 pub impl @json.ToJson for Scored
 
-pub struct SelfQuery {
+pub(all) struct SelfQuery {
   query : String
   filter : Filter?
 }

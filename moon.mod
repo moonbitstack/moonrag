@@ -1,6 +1,6 @@
 name = "moonbitstack/moonrag"
 
-version = "0.3.0"
+version = "0.3.1"
 
 readme = "README.md"
 
@@ -65,16 +65,16 @@ source = "src"
 
 import {
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moondb@0.4.6",
-  "moonbitstack/moonmd@0.2.2",
-  "moonbitstack/moonxml@0.2.2",
-  "moonbitstack/mooncrypt@0.5.5",
-  "moonbitstack/moonbase@0.6.0",
-  "moonbitstack/moonjson@0.5.5",
-  "moonbitstack/mooncsv@0.1.2",
-  "moonbitstack/moonvec@0.2.5",
-  "moonbitstack/moonglob@0.1.1",
-  "moonbitstack/moontoken@0.3.6",
-  "moonbitstack/moonucd@0.2.2",
-  "moonbitstack/moonpgq@0.1.4",
+  "moonbitstack/moondb@0.5.2",
+  "moonbitstack/moonmd@0.3.0",
+  "moonbitstack/moonxml@0.3.0",
+  "moonbitstack/mooncrypt@0.7.1",
+  "moonbitstack/moonbase@0.7.0",
+  "moonbitstack/moonjson@0.6.1",
+  "moonbitstack/mooncsv@0.2.2",
+  "moonbitstack/moonvec@0.2.6",
+  "moonbitstack/moonglob@0.2.0",
+  "moonbitstack/moontoken@0.3.7",
+  "moonbitstack/moonucd@0.3.0",
+  "moonbitstack/moonpgq@0.1.5",
 }

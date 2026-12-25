@@ -1,0 +1,54 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moonrag/query"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonrag",
+}
+
+// Values
+pub fn compile_self_query(StringView, ArrayView[FieldSpec]) -> @moonrag.SelfQuery
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum FieldKind {
+  Text
+  Number
+  Flag
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct FieldSpec {
+  name : String
+  kind : FieldKind
+}
+pub fn FieldSpec::new(String, FieldKind) -> Self
+
+type FnTextGen
+pub async fn FnTextGen::generate(Self, String) -> String
+pub fn FnTextGen::new((String) -> String) -> Self
+pub impl TextGen for FnTextGen
+
+type HydeRetriever
+pub fn HydeRetriever::new(&@moonrag.Retriever, &TextGen) -> Self
+pub async fn HydeRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl @moonrag.Retriever for HydeRetriever
+
+type MultiQueryRetriever
+pub fn MultiQueryRetriever::new(&@moonrag.Retriever, &TextGen, rrf_k? : Double) -> Self
+pub async fn MultiQueryRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl @moonrag.Retriever for MultiQueryRetriever
+
+type StepBackRetriever
+pub fn StepBackRetriever::new(&@moonrag.Retriever, &TextGen, rrf_k? : Double) -> Self
+pub async fn StepBackRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl @moonrag.Retriever for StepBackRetriever
+
+// Type aliases
+
+// Traits
+pub(open) trait TextGen {
+  async fn generate(Self, String) -> String
+}

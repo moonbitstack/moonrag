@@ -3,7 +3,7 @@
 
 ///|
 /// Parsed self-query result: cleaned semantic query plus optional safe filter.
-pub struct SelfQuery {
+pub(all) struct SelfQuery {
   query : String
   filter : Filter?
 }

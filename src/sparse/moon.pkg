@@ -1,0 +1,9 @@
+// Pure in-memory BM25 / BM25+ sparse lexical inverted index.
+
+import {
+  "moonbitstack/moonrag",
+}
+
+import {
+  "moonbitlang/async",
+} for "test"
