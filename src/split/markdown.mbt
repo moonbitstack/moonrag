@@ -26,9 +26,9 @@ pub fn MarkdownHeading::new(
   key : String,
 ) -> MarkdownHeading raise {
   guard level >= 1 && level <= 6 else {
-    raise @moonrag.Exceeded(limit=6, got=level)
+    raise @moonrag.Refused::Exceeded(limit=6, got=level)
   }
-  guard key != "" else { raise @moonrag.Empty(what="heading key") }
+  guard key != "" else { raise @moonrag.Refused::Empty(what="heading key") }
   { level, key, }
 }
 
@@ -73,15 +73,15 @@ pub fn MarkdownSplitter::new(
   headings? : Array[MarkdownHeading],
   strip_headers~ : Bool = true,
 ) -> MarkdownSplitter raise {
-  guard chunk_size > 0 else { raise @moonrag.Empty(what="chunk_size") }
+  guard chunk_size > 0 else { raise @moonrag.Refused::Empty(what="chunk_size") }
   guard chunk_overlap >= 0 && chunk_overlap <= chunk_size else {
-    raise @moonrag.Exceeded(limit=chunk_size, got=chunk_overlap)
+    raise @moonrag.Refused::Exceeded(limit=chunk_size, got=chunk_overlap)
   }
   let headings = headings.unwrap_or(MarkdownHeading::defaults())
   for i, heading in headings {
     for j = i + 1; j < headings.length(); j = j + 1 {
       guard headings[j].level != heading.level else {
-        raise @moonrag.Exceeded(limit=6, got=heading.level)
+        raise @moonrag.Refused::Exceeded(limit=6, got=heading.level)
       }
     }
   }

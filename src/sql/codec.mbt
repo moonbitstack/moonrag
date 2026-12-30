@@ -14,7 +14,7 @@ fn encode_vector(vector : ArrayView[Double]) -> Bytes {
 /// The vector held in `bytes`, or `Malformed` when the length is not a whole number of `f64`s.
 fn decode_vector(bytes : BytesView) -> Array[Double] raise {
   guard bytes.length() % 8 == 0 else {
-    raise @moonrag.Malformed(
+    raise @moonrag.Refused::Malformed(
       at=0,
       why="vector blob is not a whole number of f64s",
     )
@@ -71,11 +71,15 @@ fn decode_vector_string(text : String) -> Array[Double] raise {
         match item {
           @json.Json::Number(value, ..) => out.push(value)
           _ =>
-            raise @moonrag.Malformed(at=3, why="vector entry is not a number")
+            raise @moonrag.Refused::Malformed(
+              at=3,
+              why="vector entry is not a number",
+            )
         }
       }
       out
     }
-    _ => raise @moonrag.Malformed(at=3, why="embedding is not an array")
+    _ =>
+      raise @moonrag.Refused::Malformed(at=3, why="embedding is not an array")
   }
 }

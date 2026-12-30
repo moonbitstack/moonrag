@@ -3,7 +3,7 @@ package "moonbitstack/moonrag/index"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
 }
 
 // Values
@@ -18,38 +18,38 @@ pub(all) enum Cleanup {
 }
 
 pub struct Indexer {
-  store : &@moonrag.VectorStore
+  store : &@spec.VectorStore
   source_key : String
   mut records : Array[(String, Bytes, String?)]
 }
 pub fn Indexer::ids(Self) -> Array[String]
-pub async fn Indexer::index(Self, Array[@moonrag.Document], cleanup? : Cleanup) -> Stats
+pub async fn Indexer::index(Self, Array[@spec.Document], cleanup? : Cleanup) -> Stats
 pub fn Indexer::len(Self) -> Int32
-pub fn Indexer::new(&@moonrag.VectorStore, source_key? : String) -> Self
+pub fn Indexer::new(&@spec.VectorStore, source_key? : String) -> Self
 
 pub struct ParentChildRetriever {
-  inner : &@moonrag.Retriever
-  index : @moonrag.ParentChildIndex
+  inner : &@spec.Retriever
+  index : @spec.ParentChildIndex
   fetch_limit : Int32
   merge_threshold : Int32
 }
-pub fn ParentChildRetriever::new(&@moonrag.Retriever, @moonrag.ParentChildIndex, fetch_limit? : Int32, merge_threshold? : Int32) -> Self
-pub async fn ParentChildRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for ParentChildRetriever
+pub fn ParentChildRetriever::new(&@spec.Retriever, @spec.ParentChildIndex, fetch_limit? : Int32, merge_threshold? : Int32) -> Self
+pub async fn ParentChildRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for ParentChildRetriever
 
 pub struct RaptorIndex {
-  embedder : &@moonrag.Embedder
+  embedder : &@spec.Embedder
   summarizer : &RaptorSummarizer
   nodes : Array[RaptorNode]
   levels : Array[Array[Int32]]
   cluster_size : Int32
   max_levels : Int32
 }
-pub async fn RaptorIndex::build(Self, Array[@moonrag.Document]) -> Unit
+pub async fn RaptorIndex::build(Self, Array[@spec.Document]) -> Unit
 pub fn RaptorIndex::height(Self) -> Int32
-pub fn RaptorIndex::new(&@moonrag.Embedder, &RaptorSummarizer, cluster_size? : Int32, max_levels? : Int32) -> Self
+pub fn RaptorIndex::new(&@spec.Embedder, &RaptorSummarizer, cluster_size? : Int32, max_levels? : Int32) -> Self
 pub fn RaptorIndex::node_count(Self) -> Int32
-pub fn RaptorIndex::search(Self, ArrayView[Double], limit? : Int32, mode? : RaptorMode) -> Array[@moonrag.Scored]
+pub fn RaptorIndex::search(Self, ArrayView[Double], limit? : Int32, mode? : RaptorMode) -> Array[@spec.Scored]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RaptorMode {
@@ -61,7 +61,7 @@ pub(all) enum RaptorMode {
 pub(all) struct RaptorNode {
   id : String
   level : Int32
-  document : @moonrag.Document
+  document : @spec.Document
   vector : Array[Double]
   children : Array[Int32]
 }
@@ -71,8 +71,8 @@ pub struct RaptorRetriever {
   mode : RaptorMode
 }
 pub fn RaptorRetriever::new(RaptorIndex, mode? : RaptorMode) -> Self
-pub async fn RaptorRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for RaptorRetriever
+pub async fn RaptorRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for RaptorRetriever
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Stats {
@@ -86,15 +86,15 @@ pub fn Stats::not_equal(Self, Self) -> Bool
 pub fn Stats::to_repr(Self) -> @debug.Repr
 
 pub struct WindowRetriever {
-  inner : &@moonrag.Retriever
+  inner : &@spec.Retriever
   sentences_by_doc : Map[String, Array[String]]
   window : Int32
   separator : String
 }
-pub fn WindowRetriever::new(&@moonrag.Retriever, window? : Int32, separator? : String) -> Self
+pub fn WindowRetriever::new(&@spec.Retriever, window? : Int32, separator? : String) -> Self
 pub fn WindowRetriever::register(Self, String, Array[String]) -> Unit
-pub async fn WindowRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for WindowRetriever
+pub async fn WindowRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for WindowRetriever
 
 // Type aliases
 

@@ -87,12 +87,12 @@ fn decode_vector_string(text : String) -> Array[Double] raise {
         match item {
           @json.Json::Number(value, ..) => out.push(value)
           _ =>
-            raise @moonrag.Malformed(at=3, why="vector entry is not a number")
+            raise @moonrag.Refused::Malformed(at=3, why="vector entry is not a number")
         }
       }
       out
     }
-    _ => raise @moonrag.Malformed(at=3, why="embedding is not an array")
+    _ => raise @moonrag.Refused::Malformed(at=3, why="embedding is not an array")
   }
 }
 

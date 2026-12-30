@@ -37,16 +37,16 @@ fn parse_csv(text : String, delimiter : Char) -> Array[Array[String]] raise {
   }
   let (_, rows) = @mooncsv.parse_string(text[:], dialect~) catch {
     @mooncsv.UnterminatedQuote(line~, col~) =>
-      raise @moonrag.Malformed(
+      raise @moonrag.Refused::Malformed(
         at=line,
         why="unterminated quoted field at line \{line} col \{col}",
       )
     @mooncsv.BareQuote(line~, col~) =>
-      raise @moonrag.Malformed(
+      raise @moonrag.Refused::Malformed(
         at=line,
         why="bare quote at line \{line} col \{col}",
       )
-    _ => raise @moonrag.Malformed(at=0, why="invalid csv")
+    _ => raise @moonrag.Refused::Malformed(at=0, why="invalid csv")
   }
   rows.map(fn(r) { r.fields().to_owned() })
 }

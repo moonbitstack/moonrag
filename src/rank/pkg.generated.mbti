@@ -3,7 +3,7 @@ package "moonbitstack/moonrag/rank"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
   "moonbitstack/moonvec",
 }
 
@@ -12,11 +12,11 @@ pub fn max_sim(ArrayView[Array[Double]], ArrayView[Array[Double]]) -> Double rai
 
 pub fn max_sim_quantized(ArrayView[Array[Double]], ColbertMatrix) -> Double raise
 
-pub fn mmr_rerank(ArrayView[Double], ArrayView[@moonrag.Candidate], limit~ : Int32, lambda? : Double) -> Array[@moonrag.Scored] raise
+pub fn mmr_rerank(ArrayView[Double], ArrayView[@spec.Candidate], limit~ : Int32, lambda? : Double) -> Array[@spec.Scored] raise
 
-pub fn rrf(ArrayView[Array[@moonrag.Scored]], limit? : Int32, k? : Double) -> Array[@moonrag.Scored]
+pub fn rrf(ArrayView[Array[@spec.Scored]], limit? : Int32, k? : Double) -> Array[@spec.Scored]
 
-pub fn weighted_fuse(ArrayView[Array[@moonrag.Scored]], ArrayView[Double], limit? : Int32) -> Array[@moonrag.Scored] raise
+pub fn weighted_fuse(ArrayView[Array[@spec.Scored]], ArrayView[Double], limit? : Int32) -> Array[@spec.Scored] raise
 
 // Errors
 
@@ -32,31 +32,31 @@ pub fn ColbertMatrix::quantize(ArrayView[Array[Double]]) -> Self raise
 pub fn ColbertMatrix::to_ndarray(Self) -> @moonvec.NDArray raise @moonvec.Refused
 
 pub struct ColbertReranker {
-  embedder : &@moonrag.MultiVectorEmbedder
+  embedder : &@spec.MultiVectorEmbedder
 }
-pub fn ColbertReranker::new(&@moonrag.MultiVectorEmbedder) -> Self
-pub async fn ColbertReranker::rerank(Self, String, ArrayView[@moonrag.Scored], limit~ : Int32) -> Array[@moonrag.Scored]
+pub fn ColbertReranker::new(&@spec.MultiVectorEmbedder) -> Self
+pub async fn ColbertReranker::rerank(Self, String, ArrayView[@spec.Scored], limit~ : Int32) -> Array[@spec.Scored]
 pub impl Reranker for ColbertReranker
 
 type ColbertScorer
 pub fn ColbertScorer::new() -> Self
 pub fn ColbertScorer::register(Self, String, Array[Array[Double]]) -> Unit
 pub fn ColbertScorer::register_quantized(Self, String, ArrayView[Array[Double]]) -> Unit raise
-pub fn ColbertScorer::rerank_docs(Self, ArrayView[Array[Double]], ArrayView[@moonrag.Scored], limit? : Int32) -> Array[@moonrag.Scored] raise
+pub fn ColbertScorer::rerank_docs(Self, ArrayView[Array[Double]], ArrayView[@spec.Scored], limit? : Int32) -> Array[@spec.Scored] raise
 
 type FnReranker
-pub fn FnReranker::new((String, ArrayView[@moonrag.Scored], Int32) -> Array[@moonrag.Scored]) -> Self
-pub async fn FnReranker::rerank(Self, String, ArrayView[@moonrag.Scored], limit~ : Int32) -> Array[@moonrag.Scored]
+pub fn FnReranker::new((String, ArrayView[@spec.Scored], Int32) -> Array[@spec.Scored]) -> Self
+pub async fn FnReranker::rerank(Self, String, ArrayView[@spec.Scored], limit~ : Int32) -> Array[@spec.Scored]
 pub impl Reranker for FnReranker
 
 type HybridRetriever
-pub fn HybridRetriever::new(Array[&@moonrag.Retriever], weights? : Array[Double], rrf_k? : Double, fetch_limit? : Int32, reranker? : &Reranker) -> Self
-pub async fn HybridRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for HybridRetriever
+pub fn HybridRetriever::new(Array[&@spec.Retriever], weights? : Array[Double], rrf_k? : Double, fetch_limit? : Int32, reranker? : &Reranker) -> Self
+pub async fn HybridRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for HybridRetriever
 
 // Type aliases
 
 // Traits
 pub(open) trait Reranker {
-  async fn rerank(Self, String, ArrayView[@moonrag.Scored], limit~ : Int32) -> Array[@moonrag.Scored]
+  async fn rerank(Self, String, ArrayView[@spec.Scored], limit~ : Int32) -> Array[@spec.Scored]
 }

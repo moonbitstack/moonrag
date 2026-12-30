@@ -1,20 +1,10 @@
-// Documents, vectors and retrieval. Embeddings come through a contract.
+// Public facade re-exporting `spec`. Zero implementation logic here.
 
 import {
-  "moonbitlang/core/encoding/utf8",
-  "moonbitlang/core/json",
-  "moonbitstack/moonknob",
-  "moonbitstack/moonvec/dist",
-  "moonbitstack/moonvec/index" @vec_index,
-  "moonbitstack/moonward",
+  "moonbitstack/moonrag/spec",
 }
 
 import {
   "moonbitlang/async",
   "moonbitlang/core/json",
 } for "test"
-
-import {
-  "moonbitlang/async",
-  "moonbitlang/core/json",
-} for "wbtest"

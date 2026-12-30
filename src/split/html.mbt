@@ -23,7 +23,7 @@ pub fn HtmlSplitter::new(
   chunk_overlap~ : Int32 = 0,
   strip_whitespace~ : Bool = true,
 ) -> HtmlSplitter raise {
-  guard chunk_size > 0 else { raise @moonrag.Empty(what="chunk_size") }
+  guard chunk_size > 0 else { raise @moonrag.Refused::Empty(what="chunk_size") }
   {
     chunk_size,
     inner: RecursiveSplitter::new(

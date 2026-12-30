@@ -16,7 +16,10 @@ pub fn mmr_rerank(
   let relevance : Array[Double] = []
   for i, c in candidates {
     guard c.vector.length() == query.length() else {
-      raise @moonrag.Mismatch(got=c.vector.length(), want=query.length())
+      raise @moonrag.Refused::Mismatch(
+        got=c.vector.length(),
+        want=query.length(),
+      )
     }
     remaining.push(i)
     relevance.push(1.0 - @dist.cos(query, c.vector[:]))

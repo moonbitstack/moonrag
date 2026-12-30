@@ -75,14 +75,14 @@ pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::hybrid_search(
   filter? : @moonrag.Filter,
 ) -> Array[@moonrag.Scored] {
   guard vector.length() == self.dimension else {
-    raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+    raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
   }
   if limit <= 0 {
     return []
   }
   let spec = self.driver.spec()
   guard spec.name == "postgres" else {
-    raise @moonrag.Unsupported(
+    raise @moonrag.Refused::Unsupported(
       what="hybrid_search requires PostgreSQL with pgvector and tsvector",
     )
   }

@@ -70,12 +70,12 @@ test "UnicodeSplitter::new validates chunk_size and chunk_overlap" {
   ) catch {
     e => Err(e)
   }
-  assert_true(r_empty is Err(@moonrag.Empty(_)))
+  assert_true(r_empty is Err(@moonrag.Refused::Empty(_)))
 
   let r_exceed : Result[@split.UnicodeSplitter, Error] = Ok(
     @split.UnicodeSplitter::new(chunk_size=4, chunk_overlap=5),
   ) catch {
     e => Err(e)
   }
-  assert_true(r_exceed is Err(@moonrag.Exceeded(_)))
+  assert_true(r_exceed is Err(@moonrag.Refused::Exceeded(_)))
 }

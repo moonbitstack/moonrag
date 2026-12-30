@@ -28,9 +28,9 @@ pub fn ChromaStore::new(
   database~ : String = "default_database",
   transport? : &@moonfetch.HttpTransport,
 ) -> ChromaStore raise {
-  guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
+  guard dimension > 0 else { raise @moonrag.Refused::Empty(what="dimension") }
   guard is_identifier(collection) else {
-    raise @moonrag.Malformed(at=0, why="collection name")
+    raise @moonrag.Refused::Malformed(at=0, why="collection name")
   }
   let http : &@moonfetch.HttpTransport = match transport {
     Some(t) => t
@@ -74,7 +74,7 @@ fn ChromaStore::assign_id(
   match document.id {
     Some(id) =>
       if id == "" {
-        raise @moonrag.Empty(what="document id")
+        raise @moonrag.Refused::Empty(what="document id")
       } else {
         id
       }
@@ -109,7 +109,10 @@ pub async fn ChromaStore::create(self : ChromaStore) -> Unit {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="chroma create: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="chroma create: " + code.to_string(),
+    )
   }
   let id = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) =>
@@ -120,7 +123,7 @@ pub async fn ChromaStore::create(self : ChromaStore) -> Unit {
     _ => ""
   }
   guard id != "" else {
-    raise @moonrag.Malformed(at=0, why="chroma create: no id")
+    raise @moonrag.Refused::Malformed(at=0, why="chroma create: no id")
   }
   self.id = id
 }
@@ -161,7 +164,10 @@ async fn ChromaStore::all_ids(self : ChromaStore) -> Array[String] {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="chroma get: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="chroma get: " + code.to_string(),
+    )
   }
   match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) => strings_of(fields.get("ids"))
@@ -179,7 +185,10 @@ pub async fn ChromaStore::len(self : ChromaStore) -> Int64 {
     "",
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="chroma count: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="chroma count: " + code.to_string(),
+    )
   }
   match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Number(n, ..) => n.to_int64()
@@ -194,7 +203,10 @@ pub impl @moonrag.VectorStore for ChromaStore with fn add(self, documents) {
     documents.map(fn(document) { document.text })[:],
   )
   guard vectors.length() == documents.length() else {
-    raise @moonrag.Mismatch(got=vectors.length(), want=documents.length())
+    raise @moonrag.Refused::Mismatch(
+      got=vectors.length(),
+      want=documents.length(),
+    )
   }
   let ids : Array[@json.Json] = []
   let embeddings : Array[@json.Json] = []
@@ -203,7 +215,10 @@ pub impl @moonrag.VectorStore for ChromaStore with fn add(self, documents) {
   let returned : Array[String] = []
   for i, document in documents {
     guard vectors[i].length() == self.dimension else {
-      raise @moonrag.Mismatch(got=vectors[i].length(), want=self.dimension)
+      raise @moonrag.Refused::Mismatch(
+        got=vectors[i].length(),
+        want=self.dimension,
+      )
     }
     let id = self.assign_id(document)
     returned.push(id)
@@ -232,7 +247,10 @@ pub impl @moonrag.VectorStore for ChromaStore with fn add(self, documents) {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="chroma upsert: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="chroma upsert: " + code.to_string(),
+    )
   }
   returned
 }
@@ -267,7 +285,7 @@ pub impl @moonrag.VectorStore for ChromaStore with fn search(
   filter?,
 ) {
   guard vector.length() == self.dimension else {
-    raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+    raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
   }
   if limit <= 0 {
     return []
@@ -293,7 +311,10 @@ pub impl @moonrag.VectorStore for ChromaStore with fn search(
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="chroma get: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="chroma get: " + code.to_string(),
+    )
   }
   let root = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) => fields
@@ -324,7 +345,10 @@ pub impl @moonrag.VectorStore for ChromaStore with fn search(
       continue
     }
     guard stored.length() == vector.length() else {
-      raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
+      raise @moonrag.Refused::Mismatch(
+        got=stored.length(),
+        want=vector.length(),
+      )
     }
     hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }

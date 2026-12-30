@@ -48,12 +48,14 @@ pub fn RecursiveSplitter::new(
   add_start_index~ : Bool = false,
   measure? : (StringView) -> Int32,
 ) -> RecursiveSplitter raise {
-  guard chunk_size > 0 else { raise @moonrag.Empty(what="chunk_size") }
+  guard chunk_size > 0 else { raise @moonrag.Refused::Empty(what="chunk_size") }
   guard chunk_overlap >= 0 && chunk_overlap <= chunk_size else {
-    raise @moonrag.Exceeded(limit=chunk_size, got=chunk_overlap)
+    raise @moonrag.Refused::Exceeded(limit=chunk_size, got=chunk_overlap)
   }
   let separators = separators.unwrap_or(["\n\n", "\n", " ", ""])
-  guard separators.length() > 0 else { raise @moonrag.Empty(what="separators") }
+  guard separators.length() > 0 else {
+    raise @moonrag.Refused::Empty(what="separators")
+  }
   {
     chunk_size,
     chunk_overlap,

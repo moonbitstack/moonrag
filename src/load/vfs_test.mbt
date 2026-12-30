@@ -13,7 +13,7 @@ test "VfsLoader blocks path traversal and loads MemFs documents" {
     let _ = loader.resolve("../../etc/passwd")
     false
   } catch {
-    @moonrag.Malformed(..) => true
+    @moonrag.Refused::Malformed(..) => true
     _ => false
   }
   assert_true(refused)

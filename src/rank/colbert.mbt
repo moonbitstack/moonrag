@@ -26,7 +26,7 @@ pub fn ColbertMatrix::quantize(
   let mut max_abs = 0.0
   for row in tokens {
     guard row.length() == cols else {
-      raise @moonrag.Mismatch(got=row.length(), want=cols)
+      raise @moonrag.Refused::Mismatch(got=row.length(), want=cols)
     }
     for v in row {
       let a = v.abs()
@@ -68,7 +68,7 @@ pub fn max_sim_quantized(
   let mut total = 0.0
   for q in query_tokens {
     guard q.length() == doc_matrix.cols else {
-      raise @moonrag.Mismatch(got=doc_matrix.cols, want=q.length())
+      raise @moonrag.Refused::Mismatch(got=doc_matrix.cols, want=q.length())
     }
     let mut best = 0.0
     for r = 0; r < doc_matrix.rows; r = r + 1 {
@@ -133,12 +133,18 @@ pub fn max_sim(
   let mut total = 0.0
   for q in query_tokens {
     guard q.length() == doc_tokens[0].length() else {
-      raise @moonrag.Mismatch(got=doc_tokens[0].length(), want=q.length())
+      raise @moonrag.Refused::Mismatch(
+        got=doc_tokens[0].length(),
+        want=q.length(),
+      )
     }
     let mut best = @dist.dot(q[:], doc_tokens[0][:])
     for j = 1; j < doc_tokens.length(); j = j + 1 {
       guard q.length() == doc_tokens[j].length() else {
-        raise @moonrag.Mismatch(got=doc_tokens[j].length(), want=q.length())
+        raise @moonrag.Refused::Mismatch(
+          got=doc_tokens[j].length(),
+          want=q.length(),
+        )
       }
       let s = @dist.dot(q[:], doc_tokens[j][:])
       if s > best {
@@ -194,7 +200,7 @@ pub impl Reranker for ColbertReranker with fn rerank(self, query, hits, limit~) 
   }
   let q_mats = self.embedder.embed_tokens([query][:])
   guard q_mats.length() == 1 else {
-    raise @moonrag.Empty(what="query token embeddings")
+    raise @moonrag.Refused::Empty(what="query token embeddings")
   }
   let texts = hits.map(fn(h) { h.document.text })
   let d_mats = self.embedder.embed_tokens(texts[:])

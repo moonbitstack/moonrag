@@ -97,7 +97,7 @@ test "a store refuses a bad width and a bad table name" {
     let _ = SqlVectorStore::new(DialectStub::{ }, embedder, dimension=0)
     "accepted"
   } catch {
-    @moonrag.Empty(..) => "refused"
+    @moonrag.Refused::Empty(..) => "refused"
     _ => "other"
   }
   assert_eq(width, "refused")
@@ -110,7 +110,7 @@ test "a store refuses a bad width and a bad table name" {
     )
     "accepted"
   } catch {
-    @moonrag.Malformed(..) => "refused"
+    @moonrag.Refused::Malformed(..) => "refused"
     _ => "other"
   }
   assert_eq(table, "refused")
@@ -192,7 +192,7 @@ test "metadata that is not JSON names the column it came from" {
     let _ = document_of_row(row_of("bad", "text", "{not json"))
     "accepted"
   } catch {
-    @moonrag.Malformed(at~, ..) => "at " + at.to_string()
+    @moonrag.Refused::Malformed(at~, ..) => "at " + at.to_string()
     _ => "other"
   }
   assert_eq(refused, "at 2")
@@ -204,7 +204,7 @@ test "metadata that is JSON but not an object is refused" {
     let _ = document_of_row(row_of("bad", "text", "[1, 2]"))
     "accepted"
   } catch {
-    @moonrag.Malformed(at=0, ..) => "not an object"
+    @moonrag.Refused::Malformed(at=0, ..) => "not an object"
     _ => "other"
   }
   assert_eq(refused, "not an object")
@@ -241,7 +241,7 @@ test "a vector column that is not an array of numbers is refused" {
     let _ = decode_vector_string("[1, \"two\"]")
     "accepted"
   } catch {
-    @moonrag.Malformed(at=3, ..) => "not a number"
+    @moonrag.Refused::Malformed(at=3, ..) => "not a number"
     _ => "other"
   }
   assert_eq(not_a_number, "not a number")
@@ -249,7 +249,7 @@ test "a vector column that is not an array of numbers is refused" {
     let _ = decode_vector_string("{\"x\":1}")
     "accepted"
   } catch {
-    @moonrag.Malformed(at=3, ..) => "not an array"
+    @moonrag.Refused::Malformed(at=3, ..) => "not an array"
     _ => "other"
   }
   assert_eq(not_an_array, "not an array")

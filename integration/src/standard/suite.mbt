@@ -275,7 +275,7 @@ pub async fn check(
       let _ = store.search([1.0][:], limit=1)
       "accepted"
     } catch {
-      @moonrag.Mismatch(..) => "refused"
+      @moonrag.Refused::Mismatch(..) => "refused"
       _ => "other"
     }
     expect_string(outcome, "refused", "a one-component query")

@@ -29,7 +29,11 @@ pub fn VfsLoader::resolve(
   rel : StringView,
 ) -> String raise @moonrag.Refused {
   @moonglob.jail_resolve(self.root[:], rel) catch {
-    _ => raise @moonrag.Malformed(at=0, why="unsafe path: " + rel.to_owned())
+    _ =>
+      raise @moonrag.Refused::Malformed(
+        at=0,
+        why="unsafe path: " + rel.to_owned(),
+      )
   }
 }
 
@@ -39,7 +43,11 @@ pub fn VfsLoader::list_matches(
   self : VfsLoader,
 ) -> Array[String] raise @moonrag.Refused {
   let raw = @vfs.glob(self.fs, self.root, self.pattern[:]) catch {
-    _ => raise @moonrag.Malformed(at=0, why="glob failed: " + self.pattern)
+    _ =>
+      raise @moonrag.Refused::Malformed(
+        at=0,
+        why="glob failed: " + self.pattern,
+      )
   }
   let safe : Array[String] = []
   for path in raw {
@@ -59,10 +67,10 @@ pub fn VfsLoader::read_doc(
 ) -> @moonrag.Document raise @moonrag.Refused {
   let path = self.resolve(rel)
   let bytes = self.fs.read(path) catch {
-    _ => raise @moonrag.Malformed(at=0, why="read failed: " + path)
+    _ => raise @moonrag.Refused::Malformed(at=0, why="read failed: " + path)
   }
   let text = @utf8.decode(bytes[:]) catch {
-    _ => raise @moonrag.Malformed(at=0, why="invalid utf-8 in " + path)
+    _ => raise @moonrag.Refused::Malformed(at=0, why="invalid utf-8 in " + path)
   }
   let meta : Map[String, @json.Json] = Map([
     ("source", @json.Json::string(path)),
@@ -77,10 +85,14 @@ pub impl @moonrag.Loader for VfsLoader with fn load(self) {
   for path in files {
     if self.fs.stat(path).kind is @vfs.Kind::File {
       let bytes = self.fs.read(path) catch {
-        _ => raise @moonrag.Malformed(at=0, why="read failed: " + path)
+        _ => raise @moonrag.Refused::Malformed(at=0, why="read failed: " + path)
       }
       let text = @utf8.decode(bytes[:]) catch {
-        _ => raise @moonrag.Malformed(at=0, why="invalid utf-8 in " + path)
+        _ =>
+          raise @moonrag.Refused::Malformed(
+            at=0,
+            why="invalid utf-8 in " + path,
+          )
       }
       let meta : Map[String, @json.Json] = Map([
         ("source", @json.Json::string(path)),

@@ -3,7 +3,7 @@ package "moonbitstack/moonchroma"
 
 import {
   "moonbitstack/moonfetch",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
 }
 
 // Values
@@ -16,20 +16,20 @@ pub struct ChromaStore {
   tenant : String
   database : String
   collection : String
-  embedder : &@moonrag.Embedder
+  embedder : &@spec.Embedder
   dimension : Int32
   transport : &@moonfetch.HttpTransport
   mut id : String
   mut counter : Int32
 }
-pub async fn ChromaStore::add(Self, Array[@moonrag.Document]) -> Array[String]
+pub async fn ChromaStore::add(Self, Array[@spec.Document]) -> Array[String]
 pub async fn ChromaStore::clear(Self) -> Unit
 pub async fn ChromaStore::create(Self) -> Unit
 pub async fn ChromaStore::delete(Self, ArrayView[String]) -> Unit
 pub async fn ChromaStore::len(Self) -> Int64
-pub fn ChromaStore::new(String, &@moonrag.Embedder, dimension~ : Int32, collection? : String, tenant? : String, database? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
-pub async fn ChromaStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
-pub impl @moonrag.VectorStore for ChromaStore
+pub fn ChromaStore::new(String, &@spec.Embedder, dimension~ : Int32, collection? : String, tenant? : String, database? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
+pub async fn ChromaStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @spec.Filter) -> Array[@spec.Scored]
+pub impl @spec.VectorStore for ChromaStore
 
 // Type aliases
 

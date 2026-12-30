@@ -261,7 +261,9 @@ pub impl @moonrag.Retriever for RaptorRetriever with fn retrieve(
   limit~,
 ) {
   let vecs = self.index.embedder.embed([query][:])
-  guard vecs.length() == 1 else { raise @moonrag.Empty(what="query embedding") }
+  guard vecs.length() == 1 else {
+    raise @moonrag.Refused::Empty(what="query embedding")
+  }
   self.index.search(vecs[0][:], limit~, mode=self.mode)
 }
 

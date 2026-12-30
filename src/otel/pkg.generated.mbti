@@ -2,21 +2,21 @@
 package "moonbitstack/moonrag/otel"
 
 import {
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
   "moonbitstack/moontel/meter",
   "moonbitstack/moontel/trace",
 }
 
 // Values
-pub fn traced_retriever(&@moonrag.Retriever, @trace.Tracer, name? : String, requests? : @meter.Counter, hits_count? : @meter.Counter, record_query? : Bool, clock? : () -> Int64) -> TracedRetriever
+pub fn traced_retriever(&@spec.Retriever, @trace.Tracer, name? : String, requests? : @meter.Counter, hits_count? : @meter.Counter, record_query? : Bool, clock? : () -> Int64) -> TracedRetriever
 
-pub fn traced_store(&@moonrag.VectorStore, @trace.Tracer, name? : String, clock? : () -> Int64) -> TracedStore
+pub fn traced_store(&@spec.VectorStore, @trace.Tracer, name? : String, clock? : () -> Int64) -> TracedStore
 
 // Errors
 
 // Types and methods
 pub struct TracedRetriever {
-  inner : &@moonrag.Retriever
+  inner : &@spec.Retriever
   tracer : @trace.Tracer
   requests : @meter.Counter?
   hits_count : @meter.Counter?
@@ -24,21 +24,21 @@ pub struct TracedRetriever {
   record_query : Bool
   clock : () -> Int64
 }
-pub fn TracedRetriever::new(&@moonrag.Retriever, @trace.Tracer, name? : String, requests? : @meter.Counter, hits_count? : @meter.Counter, record_query? : Bool, clock? : () -> Int64) -> Self
-pub async fn TracedRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for TracedRetriever
+pub fn TracedRetriever::new(&@spec.Retriever, @trace.Tracer, name? : String, requests? : @meter.Counter, hits_count? : @meter.Counter, record_query? : Bool, clock? : () -> Int64) -> Self
+pub async fn TracedRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for TracedRetriever
 
 pub struct TracedStore {
-  inner : &@moonrag.VectorStore
+  inner : &@spec.VectorStore
   tracer : @trace.Tracer
   name : String
   clock : () -> Int64
 }
-pub async fn TracedStore::add(Self, Array[@moonrag.Document]) -> Array[String]
+pub async fn TracedStore::add(Self, Array[@spec.Document]) -> Array[String]
 pub async fn TracedStore::delete(Self, ArrayView[String]) -> Unit
-pub fn TracedStore::new(&@moonrag.VectorStore, @trace.Tracer, name? : String, clock? : () -> Int64) -> Self
-pub async fn TracedStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
-pub impl @moonrag.VectorStore for TracedStore
+pub fn TracedStore::new(&@spec.VectorStore, @trace.Tracer, name? : String, clock? : () -> Int64) -> Self
+pub async fn TracedStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @spec.Filter) -> Array[@spec.Scored]
+pub impl @spec.VectorStore for TracedStore
 
 // Type aliases
 

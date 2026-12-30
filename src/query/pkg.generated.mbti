@@ -3,12 +3,12 @@ package "moonbitstack/moonrag/query"
 
 import {
   "moonbitlang/core/debug",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
   "moonbitstack/moonschema",
 }
 
 // Values
-pub fn compile_self_query(StringView, ArrayView[FieldSpec]) -> @moonrag.SelfQuery
+pub fn compile_self_query(StringView, ArrayView[FieldSpec]) -> @spec.SelfQuery
 
 pub async fn decompose_query(String, generator? : &TextGen) -> Array[String]
 
@@ -18,15 +18,15 @@ pub fn field_specs_schema(ArrayView[FieldSpec]) -> @moonschema.Schema raise @moo
 
 // Types and methods
 pub struct CragRetriever {
-  primary : &@moonrag.Retriever
-  fallback : &@moonrag.Retriever?
+  primary : &@spec.Retriever
+  fallback : &@spec.Retriever?
   grader : &RelevanceGrader
   generator : &TextGen?
   rrf_k : Double
 }
-pub fn CragRetriever::new(&@moonrag.Retriever, &RelevanceGrader, fallback? : &@moonrag.Retriever, generator? : &TextGen, rrf_k? : Double) -> Self
-pub async fn CragRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for CragRetriever
+pub fn CragRetriever::new(&@spec.Retriever, &RelevanceGrader, fallback? : &@spec.Retriever, generator? : &TextGen, rrf_k? : Double) -> Self
+pub async fn CragRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for CragRetriever
 
 #derive(Eq, @debug.Debug)
 pub(all) enum FieldKind {
@@ -48,22 +48,22 @@ pub fn FnTextGen::new((String) -> String) -> Self
 pub impl TextGen for FnTextGen
 
 type HydeRetriever
-pub fn HydeRetriever::new(&@moonrag.Retriever, &TextGen) -> Self
-pub async fn HydeRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for HydeRetriever
+pub fn HydeRetriever::new(&@spec.Retriever, &TextGen) -> Self
+pub async fn HydeRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for HydeRetriever
 
 pub struct LexicalGrader {
   correct_threshold : Double
   ambiguous_threshold : Double
 }
-pub async fn LexicalGrader::grade(Self, String, @moonrag.Document) -> (RelevanceGrade, Double)
+pub async fn LexicalGrader::grade(Self, String, @spec.Document) -> (RelevanceGrade, Double)
 pub fn LexicalGrader::new(correct_threshold? : Double, ambiguous_threshold? : Double) -> Self
 pub impl RelevanceGrader for LexicalGrader
 
 type MultiQueryRetriever
-pub fn MultiQueryRetriever::new(&@moonrag.Retriever, &TextGen, rrf_k? : Double) -> Self
-pub async fn MultiQueryRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for MultiQueryRetriever
+pub fn MultiQueryRetriever::new(&@spec.Retriever, &TextGen, rrf_k? : Double) -> Self
+pub async fn MultiQueryRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for MultiQueryRetriever
 
 #derive(Eq, @debug.Debug)
 pub(all) enum RelevanceGrade {
@@ -74,25 +74,25 @@ pub(all) enum RelevanceGrade {
 pub fn RelevanceGrade::label(Self) -> String
 
 pub struct SelfQueryRetriever {
-  embedder : &@moonrag.Embedder
-  store : &@moonrag.VectorStore
+  embedder : &@spec.Embedder
+  store : &@spec.VectorStore
   specs : Array[FieldSpec]
   generator : &TextGen?
 }
-pub fn SelfQueryRetriever::new(&@moonrag.Embedder, &@moonrag.VectorStore, Array[FieldSpec], generator? : &TextGen) -> Self
-pub async fn SelfQueryRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for SelfQueryRetriever
+pub fn SelfQueryRetriever::new(&@spec.Embedder, &@spec.VectorStore, Array[FieldSpec], generator? : &TextGen) -> Self
+pub async fn SelfQueryRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for SelfQueryRetriever
 
 type StepBackRetriever
-pub fn StepBackRetriever::new(&@moonrag.Retriever, &TextGen, rrf_k? : Double) -> Self
-pub async fn StepBackRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
-pub impl @moonrag.Retriever for StepBackRetriever
+pub fn StepBackRetriever::new(&@spec.Retriever, &TextGen, rrf_k? : Double) -> Self
+pub async fn StepBackRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@spec.Scored]
+pub impl @spec.Retriever for StepBackRetriever
 
 // Type aliases
 
 // Traits
 pub(open) trait RelevanceGrader {
-  async fn grade(Self, String, @moonrag.Document) -> (RelevanceGrade, Double)
+  async fn grade(Self, String, @spec.Document) -> (RelevanceGrade, Double)
 }
 
 pub(open) trait TextGen {

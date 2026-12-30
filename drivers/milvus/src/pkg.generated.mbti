@@ -3,11 +3,11 @@ package "moonbitstack/moonmilvus"
 
 import {
   "moonbitstack/moonfetch",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
 }
 
 // Values
-pub fn filter_expr(@moonrag.Filter) -> String
+pub fn filter_expr(@spec.Filter) -> String
 
 // Errors
 
@@ -15,19 +15,19 @@ pub fn filter_expr(@moonrag.Filter) -> String
 pub struct MilvusStore {
   base : String
   collection : String
-  embedder : &@moonrag.Embedder
+  embedder : &@spec.Embedder
   dimension : Int32
   transport : &@moonfetch.HttpTransport
   mut counter : Int32
 }
-pub async fn MilvusStore::add(Self, Array[@moonrag.Document]) -> Array[String]
+pub async fn MilvusStore::add(Self, Array[@spec.Document]) -> Array[String]
 pub async fn MilvusStore::clear(Self) -> Unit
 pub async fn MilvusStore::create(Self) -> Unit
 pub async fn MilvusStore::delete(Self, ArrayView[String]) -> Unit
 pub async fn MilvusStore::len(Self) -> Int64
-pub fn MilvusStore::new(String, &@moonrag.Embedder, dimension~ : Int32, collection? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
-pub async fn MilvusStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
-pub impl @moonrag.VectorStore for MilvusStore
+pub fn MilvusStore::new(String, &@spec.Embedder, dimension~ : Int32, collection? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
+pub async fn MilvusStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @spec.Filter) -> Array[@spec.Scored]
+pub impl @spec.VectorStore for MilvusStore
 
 // Type aliases
 

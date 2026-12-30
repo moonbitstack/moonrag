@@ -68,243 +68,44 @@
             </p>
           </section>
           <section id="moonrag-top"><h2>moonrag</h2><p>Documents, the five contracts, the in-memory store, the retrievers, vector arithmetic and metadata filters.</p>
-<article class="api" id="moonrag-refused"><h3><span class="kind">suberror</span>Refused</h3>
-<p>A request the library will not carry out.  <code>Mismatch</code> is two vectors of different length meeting where one length is needed, <code>Empty</code> a blank string where one has to be non-blank, <code>Exceeded</code> a number outside the range <code>limit</code> bounds, <code>Malformed</code> unreadable input at <code>at</code>, and <code>Unsupported</code> a request this build does not serve.</p>
-<pre class="sig scroll"><code>pub(all) suberror Refused {
-  Mismatch(got~ : Int32, want~ : Int32)
-  Empty(what~ : String)
-  Exceeded(limit~ : Int32, got~ : Int32)
-  Malformed(at~ : Int32, why~ : String)
-  Unsupported(what~ : String)
-}</code></pre>
-<div class="member" id="moonrag-refused-error_class"><pre class="sig scroll"><code>pub fn Refused::error_class(Self) -&gt; @moonward.ErrorClass</code></pre></div>
-</article>
-<article class="api" id="moonrag-candidate"><h3><span class="kind">struct</span>Candidate</h3>
-<p>A document together with the vector it was embedded to.</p>
-<pre class="sig scroll"><code>pub(all) struct Candidate {
-  document : Document
-  vector : Array[Double]
-}</code></pre>
-</article>
-<article class="api" id="moonrag-document"><h3><span class="kind">struct</span>Document</h3>
-<p>A piece of text, with an optional identity and metadata.  <code>id</code> is what a store keys a document by. Leave it <code>None</code> and the store assigns one; set it and the document keeps the same identity across re-indexing, which is what makes an update replace the old copy instead of piling up beside it. <code>meta</code> carries whatever the caller needs — a source path, a page number, a heading path — and is what a <code>Filter</code> reads.</p>
-<pre class="sig scroll"><code>pub(all) struct Document {
-  id : String?
-  text : String
-  meta : Map[String, @json.Json]
-}</code></pre>
-<div class="member" id="moonrag-document-derived"><pre class="sig scroll"><code>pub fn Document::derived(Self, Int32, String, start_index? : Int32) -&gt; Self</code></pre><p>A document cut out of <code>parent</code>: same metadata plus the chunk number, a derived id when the parent had one, and the offset it started at when the splitter knows it.  Splitters are not the only producers of chunks — a caller streaming pages out of a PDF has the same needs — so the bookkeeping lives here rather than in each of them.</p></div>
-<div class="member" id="moonrag-document-from_json"><pre class="sig scroll"><code>pub fn Document::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</code></pre></div>
-<div class="member" id="moonrag-document-meta_of"><pre class="sig scroll"><code>pub fn Document::meta_of(Self, String) -&gt; @json.Json?</code></pre><p>The metadata value stored under <code>key</code>, or <code>None</code>.</p></div>
-<div class="member" id="moonrag-document-new"><pre class="sig scroll"><code>pub fn Document::new(String, id? : String, meta? : Map[String, @json.Json]) -&gt; Self</code></pre><p>A document with <code>text</code>, no identity, and no metadata.</p></div>
-<div class="member" id="moonrag-document-set_meta"><pre class="sig scroll"><code>pub fn Document::set_meta(Self, String, @json.Json) -&gt; Self</code></pre><p>The same document with <code>key</code> set to <code>value</code>; a key already present is replaced.</p></div>
-<div class="member" id="moonrag-document-str_meta"><pre class="sig scroll"><code>pub fn Document::str_meta(Self, String) -&gt; String?</code></pre><p>The metadata value stored under <code>key</code> when it is a string, or <code>None</code>.</p></div>
-<div class="member" id="moonrag-document-to_json"><pre class="sig scroll"><code>pub fn Document::to_json(Self) -&gt; @json.Json</code></pre></div>
-<div class="member" id="moonrag-document-with_id"><pre class="sig scroll"><code>pub fn Document::with_id(Self, String) -&gt; Self</code></pre><p>The same document under <code>id</code>, for a store that keys by caller-chosen identity.</p></div>
-<div class="member" id="moonrag-document-with_meta"><pre class="sig scroll"><code>pub fn Document::with_meta(Self, Map[String, @json.Json]) -&gt; Self</code></pre><p>The same document carrying <code>metadata</code>, for a filter to match on.</p></div>
-</article>
-<article class="api" id="moonrag-filter"><h3><span class="kind">enum</span>Filter</h3>
-<p>A condition on a document&#x27;s metadata.  <code>Equal</code> matches a whole JSON value, <code>OneOf</code> any of a list, <code>Exists</code> only that the key is present, <code>Compare</code> a number against an operand, <code>Contains</code> a substring or array element, and <code>Prefix</code> a string prefix. <code>All</code> and <code>Any</code> nest, <code>Not</code> negates. A document whose metadata lacks the key matches nothing except <code>Not</code> of a filter it would otherwise fail.</p>
-<pre class="sig scroll"><code>pub(all) enum Filter {
-  Equal(String, @json.Json)
-  OneOf(String, Array[@json.Json])
-  Exists(String)
-  Compare(String, Order, Double)
-  Contains(String, @json.Json)
-  Prefix(String, String)
-  All(Array[Filter])
-  Any(Array[Filter])
-  Not(Filter)
-}</code></pre>
-<div class="member" id="moonrag-filter-land"><pre class="sig scroll"><code>pub fn Filter::land(Self, Self) -&gt; Self</code></pre></div>
-<div class="member" id="moonrag-filter-lor"><pre class="sig scroll"><code>pub fn Filter::lor(Self, Self) -&gt; Self</code></pre></div>
-<div class="member" id="moonrag-filter-matches"><pre class="sig scroll"><code>pub fn Filter::matches(Self, Document) -&gt; Bool</code></pre><p>Whether <code>document</code> satisfies the filter.</p></div>
-<div class="member" id="moonrag-filter-not"><pre class="sig scroll"><code>pub fn Filter::not(Self) -&gt; Self</code></pre><p>Logical negation helper for <code>Filter</code>.</p></div>
-</article>
-<article class="api" id="moonrag-graphragconfig"><h3><span class="kind">struct</span>GraphRagConfig</h3>
-<p>Configuration for property-graph and community GraphRAG retrieval.</p>
-<pre class="sig scroll"><code>pub(all) struct GraphRagConfig {
-  hops : Int32
-  decay : Double
-  limit : Int32
-  resolution : Double
-  max_levels : Int32
-}</code></pre>
-<div class="member" id="moonrag-graphragconfig-preset"><pre class="sig scroll"><code>pub fn GraphRagConfig::preset() -&gt; Self</code></pre></div>
-<div class="member" id="moonrag-graphragconfig-resolve"><pre class="sig scroll"><code>pub fn GraphRagConfig::resolve(config? : Self, hops? : Int32, decay? : Double, limit? : Int32, resolution? : Double, max_levels? : Int32, wins? : @moonknob.Wins, loc~ : SourceLoc) -&gt; Self</code></pre></div>
-</article>
-<article class="api" id="moonrag-hashingembedder"><h3><span class="kind">struct</span>HashingEmbedder</h3>
-<p>A deterministic embedder that needs neither a model nor a network: it hashes the words and the character trigrams of a text into a fixed-width vector.  It is lexical, not semantic — &quot;cat&quot; and &quot;feline&quot; land far apart — so it suits tests, offline examples and keyword-ish retrieval, not production ranking. Being deterministic, it is also the vector source for differential tests: the same text yields the same vector on every target.</p>
-<pre class="sig scroll"><code>pub struct HashingEmbedder {
-  dimension : Int32
-}</code></pre>
-<div class="member" id="moonrag-hashingembedder-embed"><pre class="sig scroll"><code>pub async fn HashingEmbedder::embed(Self, ArrayView[String]) -&gt; Array[Array[Double]]</code></pre></div>
-<div class="member" id="moonrag-hashingembedder-new"><pre class="sig scroll"><code>pub fn HashingEmbedder::new(dimension? : Int32) -&gt; Self raise</code></pre><p>A hashing embedder producing <code>dimension</code>-component vectors. <code>256</code> is wide enough that a handful of documents rarely collide and narrow enough to keep a fixture readable.  Raises <code>Empty</code> when <code>dimension</code> is not positive.</p></div>
-</article>
-<article class="api" id="moonrag-inmemoryvectorstore"><h3><span class="kind">struct</span>InMemoryVectorStore</h3>
-<p>A <code>VectorStore</code> held in memory, keyed by document id, indexed via <code>@moonvec/index</code>.</p>
-<pre class="sig scroll"><code>pub struct InMemoryVectorStore {
-  embedder : &amp;Embedder
-  kind : IndexKind
-  mut entries : Array[(String, Document, Array[Double])]
-  slot_of : Map[String, Int32]
-  entry_of_slot : Map[Int32, Int32]
-  mut index : BackendIndex
-  mut counter : Int32
-}</code></pre>
-<div class="member" id="moonrag-inmemoryvectorstore-add"><pre class="sig scroll"><code>pub async fn InMemoryVectorStore::add(Self, Array[Document]) -&gt; Array[String]</code></pre></div>
-<div class="member" id="moonrag-inmemoryvectorstore-add_vectors"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::add_vectors(Self, Array[Document], ArrayView[Array[Double]]) -&gt; Array[String] raise</code></pre><p>Store documents that already carry their vectors, returning their ids.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-clear"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::clear(Self) -&gt; Unit</code></pre><p>Remove every stored document.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-delete"><pre class="sig scroll"><code>pub async fn InMemoryVectorStore::delete(Self, ArrayView[String]) -&gt; Unit</code></pre></div>
-<div class="member" id="moonrag-inmemoryvectorstore-encode_index"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::encode_index(Self) -&gt; Bytes</code></pre><p>Encode the underlying <code>@moonvec/index</code> into bytes for offline Wasm snapshots.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-get"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::get(Self, String) -&gt; Document?</code></pre><p>The document stored under <code>id</code>, or <code>None</code>.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-ids"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::ids(Self) -&gt; Array[String]</code></pre><p>The ids of the stored documents, in the order they were added.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-len"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::len(Self) -&gt; Int32</code></pre><p>The number of stored documents.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-load_hnsw"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::load_hnsw(Self, Bytes) -&gt; Bool</code></pre><p>Decode a previously encoded <code>Hnsw</code> snapshot into this store.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-new"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::new(&amp;Embedder) -&gt; Self</code></pre><p>An empty store that embeds with <code>embedder</code> and indexes with exact <code>Flat</code> cosine search.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-search"><pre class="sig scroll"><code>pub async fn InMemoryVectorStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : Filter) -&gt; Array[Scored]</code></pre></div>
-<div class="member" id="moonrag-inmemoryvectorstore-vector_of"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::vector_of(Self, String) -&gt; Array[Double]?</code></pre><p>The vector stored for <code>id</code>, or <code>None</code>.</p></div>
-<div class="member" id="moonrag-inmemoryvectorstore-with_index"><pre class="sig scroll"><code>pub fn InMemoryVectorStore::with_index(&amp;Embedder, kind? : IndexKind) -&gt; Self</code></pre><p>An empty store using the chosen <code>@moonvec/index</code> backend (<code>Flat</code>, <code>Hnsw</code>, or <code>IvfPq</code>).</p></div>
-</article>
-<article class="api" id="moonrag-indexkind"><h3><span class="kind">enum</span>IndexKind</h3>
-<p>Selects the underlying <code>@moonvec/index</code> structure for [<code>InMemoryVectorStore</code>].</p>
-<pre class="sig scroll"><code>pub(all) enum IndexKind {
-  Flat
-  Hnsw(m~ : Int32, ef_construction~ : Int32, ef_search~ : Int32)
-  IvfPq
-}</code></pre>
-</article>
-<article class="api" id="moonrag-mmrretriever"><h3><span class="kind">struct</span>MmrRetriever</h3>
-<p>Returns relevant documents that are also unlike each other, by maximal marginal relevance.  A plain search on a corpus of near-duplicates returns the same paragraph five times. MMR trades some relevance for coverage: <code>lambda</code> near <code>1</code> behaves like a plain search, near <code>0</code> like &quot;the most different thing that is still related&quot;.</p>
-<pre class="sig scroll"><code>pub struct MmrRetriever {
-  embedder : &amp;Embedder
-  store : &amp;VectorStore
-  filter : Filter?
-  lambda : Double
-  fetch_limit : Int32
-}</code></pre>
-<div class="member" id="moonrag-mmrretriever-new"><pre class="sig scroll"><code>pub fn MmrRetriever::new(&amp;Embedder, &amp;VectorStore, lambda? : Double, fetch_limit? : Int32, filter? : Filter) -&gt; Self</code></pre><p>An MMR retriever over <code>store</code>. <code>fetch_limit</code> candidates are ranked by similarity first and then reranked by MMR, so it must be at least the <code>limit</code> a caller asks for; <code>lambda</code> weights relevance against diversity.</p></div>
-<div class="member" id="moonrag-mmrretriever-retrieve"><pre class="sig scroll"><code>pub async fn MmrRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[Scored]</code></pre></div>
-</article>
-<article class="api" id="moonrag-order"><h3><span class="kind">enum</span>Order</h3>
-<p>How <code>Compare</code> orders a metadata number against its operand.</p>
-<pre class="sig scroll"><code>pub(all) enum Order {
-  Less
-  AtMost
-  AtLeast
-  Greater
-}</code></pre>
-</article>
-<article class="api" id="moonrag-parentchildindex"><h3><span class="kind">struct</span>ParentChildIndex</h3>
-<p>Maps child chunk IDs back to parent [<code>Document</code>] instances for context expansion.</p>
-<pre class="sig scroll"><code>pub struct ParentChildIndex {
-  parents : Map[String, Document]
-  child_to_parent : Map[String, String]
-}</code></pre>
-<div class="member" id="moonrag-parentchildindex-expand"><pre class="sig scroll"><code>pub fn ParentChildIndex::expand(Self, ArrayView[Scored], limit? : Int32) -&gt; Array[Scored]</code></pre><p>Expand ranked child <code>hits</code> into unique parent documents preserving highest child score order up to <code>limit</code>.</p></div>
-<div class="member" id="moonrag-parentchildindex-new"><pre class="sig scroll"><code>pub fn ParentChildIndex::new() -&gt; Self</code></pre><p>Create an empty [<code>ParentChildIndex</code>].</p></div>
-<div class="member" id="moonrag-parentchildindex-register"><pre class="sig scroll"><code>pub fn ParentChildIndex::register(Self, Document, ArrayView[String]) -&gt; Unit</code></pre><p>Register a <code>parent</code> document along with its indexed child chunk IDs.</p></div>
-</article>
-<article class="api" id="moonrag-scored"><h3><span class="kind">struct</span>Scored</h3>
-<p>A document and the score it earned: what one search returns.</p>
-<pre class="sig scroll"><code>pub(all) struct Scored {
-  document : Document
-  score : Double
-}</code></pre>
-<div class="member" id="moonrag-scored-documents"><pre class="sig scroll"><code>pub fn Scored::documents(ArrayView[Self]) -&gt; Array[Document]</code></pre><p>The documents in <code>hits</code>, dropping the scores.</p></div>
-<div class="member" id="moonrag-scored-from_json"><pre class="sig scroll"><code>pub fn Scored::from_json(@json.Json, @json.DecodeContext) -&gt; Self raise @json.JsonDecodeError</code></pre></div>
-<div class="member" id="moonrag-scored-to_json"><pre class="sig scroll"><code>pub fn Scored::to_json(Self) -&gt; @json.Json</code></pre></div>
-</article>
-<article class="api" id="moonrag-searchconfig"><h3><span class="kind">struct</span>SearchConfig</h3>
-<p>Configuration for vector and hybrid retrieval.</p>
-<pre class="sig scroll"><code>pub(all) struct SearchConfig {
-  limit : Int32
-  fetch_limit : Int32
-  rrf_k : Double
-  lambda : Double
-}</code></pre>
-<div class="member" id="moonrag-searchconfig-preset"><pre class="sig scroll"><code>pub fn SearchConfig::preset() -&gt; Self</code></pre></div>
-<div class="member" id="moonrag-searchconfig-resolve"><pre class="sig scroll"><code>pub fn SearchConfig::resolve(config? : Self, limit? : Int32, fetch_limit? : Int32, rrf_k? : Double, lambda? : Double, wins? : @moonknob.Wins, loc~ : SourceLoc) -&gt; Self</code></pre></div>
-</article>
-<article class="api" id="moonrag-selfquery"><h3><span class="kind">struct</span>SelfQuery</h3>
-<p>Parsed self-query result: cleaned semantic query plus optional safe filter.</p>
-<pre class="sig scroll"><code>pub(all) struct SelfQuery {
-  query : String
-  filter : Filter?
-}</code></pre>
-</article>
-<article class="api" id="moonrag-similarityretriever"><h3><span class="kind">struct</span>SimilarityRetriever</h3>
-<p>Ranks documents by cosine similarity to the query, and returns the best <code>limit</code>.</p>
-<pre class="sig scroll"><code>pub struct SimilarityRetriever {
-  embedder : &amp;Embedder
-  store : &amp;VectorStore
-  filter : Filter?
-}</code></pre>
-<div class="member" id="moonrag-similarityretriever-new"><pre class="sig scroll"><code>pub fn SimilarityRetriever::new(&amp;Embedder, &amp;VectorStore, filter? : Filter) -&gt; Self</code></pre><p>A similarity retriever over <code>store</code>, embedding queries with <code>embedder</code>. <code>filter</code> narrows the candidates before ranking, in the store where the documents live.</p></div>
-<div class="member" id="moonrag-similarityretriever-retrieve"><pre class="sig scroll"><code>pub async fn SimilarityRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[Scored]</code></pre></div>
-</article>
-<article class="api" id="moonrag-splitconfig"><h3><span class="kind">struct</span>SplitConfig</h3>
-<p>Configuration for document splitting.</p>
-<pre class="sig scroll"><code>pub(all) struct SplitConfig {
-  chunk_size : Int32
-  chunk_overlap : Int32
-  keep_separator : Bool
-}</code></pre>
-<div class="member" id="moonrag-splitconfig-preset"><pre class="sig scroll"><code>pub fn SplitConfig::preset() -&gt; Self</code></pre></div>
-<div class="member" id="moonrag-splitconfig-resolve"><pre class="sig scroll"><code>pub fn SplitConfig::resolve(config? : Self, chunk_size? : Int32, chunk_overlap? : Int32, keep_separator? : Bool, wins? : @moonknob.Wins, loc~ : SourceLoc) -&gt; Self</code></pre></div>
-</article>
-<article class="api" id="moonrag-embedder"><h3><span class="kind">trait</span>Embedder</h3>
-<p>Turns batches of text into vectors of equal length.  One call embeds a batch, not a string: every model worth calling charges per request, and a batch is also what makes a re-index affordable. All vectors in a batch must have the same length, and the same text must embed to the same vector — ranking is keyed on that.</p>
-<pre class="sig scroll"><code>pub(open) trait Embedder {
-  async fn embed(Self, ArrayView[String]) -&gt; Array[Array[Double]]
-}</code></pre>
-</article>
-<article class="api" id="moonrag-loader"><h3><span class="kind">trait</span>Loader</h3>
-<p>Produces documents from somewhere — a file, a directory, an API, a literal string.  Failure is part of the contract because the source may be unreadable or malformed; a loader that quietly returns nothing looks identical to an empty document and hides the problem.</p>
-<pre class="sig scroll"><code>pub(open) trait Loader {
-  async fn load(Self) -&gt; Array[Document]
-}</code></pre>
-</article>
-<article class="api" id="moonrag-multivectorembedder"><h3><span class="kind">trait</span>MultiVectorEmbedder</h3>
-<p>Embeds each text into a matrix of token-level vectors for late-interaction scoring such as ColBERT <code>MaxSim</code>.</p>
-<pre class="sig scroll"><code>pub(open) trait MultiVectorEmbedder {
-  async fn embed_tokens(Self, ArrayView[String]) -&gt; Array[Array[Array[Double]]]
-}</code></pre>
-</article>
-<article class="api" id="moonrag-retriever"><h3><span class="kind">trait</span>Retriever</h3>
-<p>Answers a question in text: embeds it, searches, returns the best documents.  A retriever is the whole read path behind one call; a reranker, a query rewrite, or MMR is an implementation of this trait and nothing above it changes.</p>
-<pre class="sig scroll"><code>pub(open) trait Retriever {
-  async fn retrieve(Self, String, limit~ : Int32) -&gt; Array[Scored]
-}</code></pre>
-</article>
-<article class="api" id="moonrag-splitter"><h3><span class="kind">trait</span>Splitter</h3>
-<p>Cuts one document into smaller documents.  Splitting is not async: it is pure text work with no I/O, and keeping it synchronous lets it run inside a parser or a test without an event loop.</p>
-<pre class="sig scroll"><code>pub(open) trait Splitter {
-  fn split(Self, Document) -&gt; Array[Document]
-}</code></pre>
-</article>
-<article class="api" id="moonrag-vectorstore"><h3><span class="kind">trait</span>VectorStore</h3>
-<p>Where vectors live.  <code>add</code> takes documents, not vectors: the store owns the embedder it was built with, so a caller never has to keep the two in step by hand. <code>search</code> takes the query&#x27;s vector, because the query is often embedded once and searched in several stores, and because an embedding call is the expensive part a caller wants to place itself.</p>
-<pre class="sig scroll"><code>pub(open) trait VectorStore {
-  async fn add(Self, Array[Document]) -&gt; Array[String]
-  async fn delete(Self, ArrayView[String]) -&gt; Unit
-  async fn search(Self, ArrayView[Double], limit~ : Int32, filter? : Filter) -&gt; Array[Scored]
-}</code></pre>
-</article>
+<h3>Re-exported</h3>
+<p>Reachable from this package as well; each is documented in the package it comes from.</p>
+<pre class="sig scroll"><code>pub using @spec {type Candidate}
+pub using @spec {type Document}
+pub using @spec {type Filter}
+pub using @spec {type GraphRagConfig}
+pub using @spec {type HashingEmbedder}
+pub using @spec {type InMemoryVectorStore}
+pub using @spec {type IndexKind}
+pub using @spec {type MmrRetriever}
+pub using @spec {type Order}
+pub using @spec {type ParentChildIndex}
+pub using @spec {type Refused}
+pub using @spec {type Scored}
+pub using @spec {type SearchConfig}
+pub using @spec {type SelfQuery}
+pub using @spec {type SimilarityRetriever}
+pub using @spec {type SplitConfig}
+pub using @spec {trait Embedder}
+pub using @spec {trait Loader}
+pub using @spec {trait MultiVectorEmbedder}
+pub using @spec {trait Retriever}
+pub using @spec {trait Splitter}
+pub using @spec {trait VectorStore}</code></pre>
 <h3 id="moonrag-fns">Functions</h3>
-<div class="member" id="moonrag-parse_self_query"><pre class="sig scroll"><code>pub fn parse_self_query(StringView, ArrayView[String]) -&gt; SelfQuery</code></pre><p>Extract <code>key=value</code> tokens matching <code>allowed_fields</code> into a conjunction [<code>Filter</code>]; unknown keys stay in the free-text semantic query so untrusted prompts cannot invent metadata columns.</p></div>
-<div class="member" id="moonrag-rank"><pre class="sig scroll"><code>pub fn rank(Array[Scored], Int32) -&gt; Array[Scored]</code></pre><p><code>hits</code> sorted by score descending — equal scores keep their arrival order — cut to <code>limit</code>.  The sort is stable on purpose: with a small corpus, several documents tie at cosine <code>1.0</code>, and a caller re-running a search expects the same three each time.</p></div>
+<div class="member" id="moonrag-parse_self_query"><pre class="sig scroll"><code>pub fn parse_self_query(StringView, ArrayView[String]) -&gt; @spec.SelfQuery</code></pre></div>
+<div class="member" id="moonrag-rank"><pre class="sig scroll"><code>pub fn rank(Array[@spec.Scored], Int32) -&gt; Array[@spec.Scored]</code></pre></div>
 </section>
 <section id="split-top"><h2>split</h2><p>Cutting a document into chunks: recursive separators, a token budget, Markdown sections and HTML sections.</p>
 <article class="api" id="split-contextualsplitter"><h3><span class="kind">struct</span>ContextualSplitter</h3>
 <p>Prepends a document-grounded contextual header generated by <code>&amp;ContextGen</code> to every chunk produced by the base <code>&amp;@moonrag.Splitter</code>.</p>
 <pre class="sig scroll"><code>pub struct ContextualSplitter {
-  base : &amp;@moonrag.Splitter
+  base : &amp;@spec.Splitter
   gen : &amp;ContextGen
   separator : String
 }</code></pre>
-<div class="member" id="split-contextualsplitter-new"><pre class="sig scroll"><code>pub fn ContextualSplitter::new(&amp;@moonrag.Splitter, &amp;ContextGen, separator? : String) -&gt; Self</code></pre></div>
-<div class="member" id="split-contextualsplitter-split_async"><pre class="sig scroll"><code>pub async fn ContextualSplitter::split_async(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre><p>Split <code>doc</code> and enrich each chunk with a concise context prefix.</p></div>
+<div class="member" id="split-contextualsplitter-new"><pre class="sig scroll"><code>pub fn ContextualSplitter::new(&amp;@spec.Splitter, &amp;ContextGen, separator? : String) -&gt; Self</code></pre></div>
+<div class="member" id="split-contextualsplitter-split_async"><pre class="sig scroll"><code>pub async fn ContextualSplitter::split_async(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre><p>Split <code>doc</code> and enrich each chunk with a concise context prefix.</p></div>
 </article>
 <article class="api" id="split-htmlsplitter"><h3><span class="kind">struct</span>HtmlSplitter</h3>
 <p>Cuts an HTML document into one chunk per heading-delimited section.  Each chunk&#x27;s metadata carries the headings above it as <code>h1</code> … <code>h6</code>, so a retrieved chunk can say which section it belongs to. A section longer than <code>chunk_size</code> is cut again by the recursive splitter with the same heading path, so no chunk outgrows an embedding window.</p>
@@ -313,8 +114,8 @@
   inner : RecursiveSplitter
 }</code></pre>
 <div class="member" id="split-htmlsplitter-new"><pre class="sig scroll"><code>pub fn HtmlSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, strip_whitespace? : Bool) -&gt; Self raise</code></pre><p>A splitter cutting sections of at most <code>chunk_size</code> code points; a section shorter than that stays whole. Raises <code>Empty</code> when <code>chunk_size</code> is not positive, and <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code>.</p></div>
-<div class="member" id="split-htmlsplitter-split"><pre class="sig scroll"><code>pub fn HtmlSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
-<div class="member" id="split-htmlsplitter-split_html"><pre class="sig scroll"><code>pub fn HtmlSplitter::split_html(Self, String, meta? : Map[String, @json.Json]) -&gt; Array[@moonrag.Document]</code></pre><p>The chunks <code>html</code> splits into: one per section, or several when a section is over budget.</p></div>
+<div class="member" id="split-htmlsplitter-split"><pre class="sig scroll"><code>pub fn HtmlSplitter::split(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre></div>
+<div class="member" id="split-htmlsplitter-split_html"><pre class="sig scroll"><code>pub fn HtmlSplitter::split_html(Self, String, meta? : Map[String, @json.Json]) -&gt; Array[@spec.Document]</code></pre><p>The chunks <code>html</code> splits into: one per section, or several when a section is over budget.</p></div>
 </article>
 <article class="api" id="split-keepseparator"><h3><span class="kind">enum</span>KeepSeparator</h3>
 <p>Where a separator goes relative to the piece it separated.</p>
@@ -343,8 +144,8 @@
   fallback : RecursiveSplitter
 }</code></pre>
 <div class="member" id="split-markdownsplitter-new"><pre class="sig scroll"><code>pub fn MarkdownSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, headings? : Array[MarkdownHeading], strip_headers? : Bool) -&gt; Self raise</code></pre><p>A splitter producing sections of at most <code>chunk_size</code> code points.  <code>headings</code> is the set of levels that start a new chunk; a heading of a level not listed stays in the text of the section around it. <code>strip_headers</code> drops the heading line itself from the chunk — on by default, because the heading is in the metadata and repeating it wastes an embedding slot.  Raises <code>Empty</code> when <code>chunk_size</code> is not positive, <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code> or when two headings share a level.</p></div>
-<div class="member" id="split-markdownsplitter-split"><pre class="sig scroll"><code>pub fn MarkdownSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
-<div class="member" id="split-markdownsplitter-split_markdown"><pre class="sig scroll"><code>pub fn MarkdownSplitter::split_markdown(Self, String, meta? : Map[String, @json.Json]) -&gt; Array[@moonrag.Document]</code></pre><p>The documents <code>markdown</code> splits into, filed under <code>meta</code> as well as their heading path — the same result as <code>split</code> on a document, for a caller that has the text and nothing else.</p></div>
+<div class="member" id="split-markdownsplitter-split"><pre class="sig scroll"><code>pub fn MarkdownSplitter::split(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre></div>
+<div class="member" id="split-markdownsplitter-split_markdown"><pre class="sig scroll"><code>pub fn MarkdownSplitter::split_markdown(Self, String, meta? : Map[String, @json.Json]) -&gt; Array[@spec.Document]</code></pre><p>The documents <code>markdown</code> splits into, filed under <code>meta</code> as well as their heading path — the same result as <code>split</code> on a document, for a caller that has the text and nothing else.</p></div>
 <div class="member" id="split-markdownsplitter-split_text"><pre class="sig scroll"><code>pub fn MarkdownSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>The text of the chunks <code>text</code> splits into.</p></div>
 </article>
 <article class="api" id="split-propositionsplitter"><h3><span class="kind">struct</span>PropositionSplitter</h3>
@@ -353,7 +154,7 @@
   gen : &amp;ContextGen
 }</code></pre>
 <div class="member" id="split-propositionsplitter-new"><pre class="sig scroll"><code>pub fn PropositionSplitter::new(&amp;ContextGen) -&gt; Self</code></pre></div>
-<div class="member" id="split-propositionsplitter-split_async"><pre class="sig scroll"><code>pub async fn PropositionSplitter::split_async(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre><p>Extract one proposition per non-empty line returned by <code>&amp;ContextGen</code>.</p></div>
+<div class="member" id="split-propositionsplitter-split_async"><pre class="sig scroll"><code>pub async fn PropositionSplitter::split_async(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre><p>Extract one proposition per non-empty line returned by <code>&amp;ContextGen</code>.</p></div>
 </article>
 <article class="api" id="split-recursivesplitter"><h3><span class="kind">struct</span>RecursiveSplitter</h3>
 <p>Cuts text by trying a list of separators from coarse to fine.  Paragraphs first, then lines, then words, then characters: a piece that still does not fit is split again by the next separator, so the result respects natural boundaries for as long as it can and only cuts mid-word when the text leaves no choice.</p>
@@ -367,7 +168,7 @@
   measure : (StringView) -&gt; Int32
 }</code></pre>
 <div class="member" id="split-recursivesplitter-new"><pre class="sig scroll"><code>pub fn RecursiveSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, separators? : Array[String], keep_separator? : KeepSeparator, strip_whitespace? : Bool, add_start_index? : Bool, measure? : (StringView) -&gt; Int32) -&gt; Self raise</code></pre><p>A splitter producing pieces of at most <code>chunk_size</code> units, where a unit is one code point unless <code>measure</code> says otherwise.  <code>chunk_overlap</code> carries that many units of the previous piece into the next one so a sentence cut across a boundary is still readable in one of them; the defaults (<code>4000</code> and <code>200</code>) are the ones most chunking pipelines assume. <code>keep_separator</code> decides whether the separator stays at the start of the following piece, at the end of the preceding one, or is dropped.  Raises <code>Empty</code> when <code>chunk_size</code> is not positive, and <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code>.</p></div>
-<div class="member" id="split-recursivesplitter-split"><pre class="sig scroll"><code>pub fn RecursiveSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="split-recursivesplitter-split"><pre class="sig scroll"><code>pub fn RecursiveSplitter::split(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="split-recursivesplitter-split_text"><pre class="sig scroll"><code>pub fn RecursiveSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>The chunks <code>text</code> splits into. Public because a caller sometimes wants the strings without the document bookkeeping.</p></div>
 <div class="member" id="split-recursivesplitter-split_with_offsets"><pre class="sig scroll"><code>pub fn RecursiveSplitter::split_with_offsets(Self, String) -&gt; Array[(String, Int32)]</code></pre><p>The chunks <code>text</code> splits into, paired with the offset each started at.</p></div>
 </article>
@@ -383,12 +184,12 @@
 <article class="api" id="split-semanticsplitter"><h3><span class="kind">struct</span>SemanticSplitter</h3>
 <p>Stateful semantic splitter combining sentence segmentation, an <code>&amp;@moonrag.Embedder</code>, and a configurable [<code>SemanticBreakpoint</code>] criterion.</p>
 <pre class="sig scroll"><code>pub struct SemanticSplitter {
-  embedder : &amp;@moonrag.Embedder
+  embedder : &amp;@spec.Embedder
   breakpoint : SemanticBreakpoint
 }</code></pre>
-<div class="member" id="split-semanticsplitter-new"><pre class="sig scroll"><code>pub fn SemanticSplitter::new(&amp;@moonrag.Embedder, breakpoint? : SemanticBreakpoint) -&gt; Self</code></pre></div>
-<div class="member" id="split-semanticsplitter-split_async"><pre class="sig scroll"><code>pub async fn SemanticSplitter::split_async(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre><p>Split <code>doc</code> asynchronously by embedding its Unicode sentences with <code>self.embedder</code>.</p></div>
-<div class="member" id="split-semanticsplitter-split_with_vectors"><pre class="sig scroll"><code>pub fn SemanticSplitter::split_with_vectors(Self, @moonrag.Document, ArrayView[String], ArrayView[Array[Double]]) -&gt; Array[@moonrag.Document]</code></pre><p>Split <code>doc</code> into semantically coherent chunk documents using precomputed sentence vectors.</p></div>
+<div class="member" id="split-semanticsplitter-new"><pre class="sig scroll"><code>pub fn SemanticSplitter::new(&amp;@spec.Embedder, breakpoint? : SemanticBreakpoint) -&gt; Self</code></pre></div>
+<div class="member" id="split-semanticsplitter-split_async"><pre class="sig scroll"><code>pub async fn SemanticSplitter::split_async(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre><p>Split <code>doc</code> asynchronously by embedding its Unicode sentences with <code>self.embedder</code>.</p></div>
+<div class="member" id="split-semanticsplitter-split_with_vectors"><pre class="sig scroll"><code>pub fn SemanticSplitter::split_with_vectors(Self, @spec.Document, ArrayView[String], ArrayView[Array[Double]]) -&gt; Array[@spec.Document]</code></pre><p>Split <code>doc</code> into semantically coherent chunk documents using precomputed sentence vectors.</p></div>
 </article>
 <article class="api" id="split-tokensplitter"><h3><span class="kind">struct</span>TokenSplitter</h3>
 <p>Cuts text into chunks of at most <code>chunk_size</code> tokens, where <code>measure</code> counts tokens.  The pieces the text is cut into are the units <code>separator</code> delimits (a space by default), and each chunk is measured with <code>measure</code> on the assembled text, so the promise holds for the caller&#x27;s real tokenizer rather than for an estimate.</p>
@@ -401,7 +202,7 @@
 }</code></pre>
 <div class="member" id="split-tokensplitter-from_tokenizer"><pre class="sig scroll"><code>pub fn TokenSplitter::from_tokenizer(@moontoken.Tokenizer, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -&gt; Self raise</code></pre><p>A token splitter backed by a <code>@moontoken.Tokenizer</code>.</p></div>
 <div class="member" id="split-tokensplitter-new"><pre class="sig scroll"><code>pub fn TokenSplitter::new((StringView) -&gt; Int32, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -&gt; Self raise</code></pre><p>A splitter whose <code>chunk_size</code> and <code>chunk_overlap</code> are counted in <code>measure</code>&#x27;s units.  Defaults are <code>512</code> and <code>64</code> tokens, the window most embedding models accept. Raises <code>Empty</code> when <code>chunk_size</code> is not positive, and <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code>.</p></div>
-<div class="member" id="split-tokensplitter-split"><pre class="sig scroll"><code>pub fn TokenSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="split-tokensplitter-split"><pre class="sig scroll"><code>pub fn TokenSplitter::split(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="split-tokensplitter-split_text"><pre class="sig scroll"><code>pub fn TokenSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>The chunks <code>text</code> splits into, each within the token budget.</p></div>
 </article>
 <article class="api" id="split-unicodesplitter"><h3><span class="kind">struct</span>UnicodeSplitter</h3>
@@ -416,7 +217,7 @@
   measure : (StringView) -&gt; Int32
 }</code></pre>
 <div class="member" id="split-unicodesplitter-new"><pre class="sig scroll"><code>pub fn UnicodeSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, unit? : UnicodeUnit, normalize_form? : @normalize.Form?, strip_whitespace? : Bool, add_start_index? : Bool, measure? : (StringView) -&gt; Int32) -&gt; Self raise</code></pre><p>Create a Unicode-aware splitter measuring in extended grapheme clusters unless <code>measure</code> is supplied.  Raises <code>Empty</code> when <code>chunk_size</code> is not positive, and <code>Exceeded</code> when <code>chunk_overlap</code> is negative or larger than <code>chunk_size</code>.</p></div>
-<div class="member" id="split-unicodesplitter-split"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split(Self, @moonrag.Document) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="split-unicodesplitter-split"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split(Self, @spec.Document) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="split-unicodesplitter-split_text"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split_text(Self, String) -&gt; Array[String]</code></pre><p>Normalize <code>text</code> (when configured) and split it into chunks along UAX #29 boundaries.</p></div>
 <div class="member" id="split-unicodesplitter-split_with_offsets"><pre class="sig scroll"><code>pub fn UnicodeSplitter::split_with_offsets(Self, String) -&gt; Array[(String, Int32)]</code></pre><p>Split <code>text</code> into chunks paired with their starting UTF-16 offset in the normalized text.</p></div>
 </article>
@@ -451,7 +252,7 @@
   has_header : Bool
   delimiter : Char
 }</code></pre>
-<div class="member" id="load-csvloader-load"><pre class="sig scroll"><code>pub async fn CsvLoader::load(Self) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="load-csvloader-load"><pre class="sig scroll"><code>pub async fn CsvLoader::load(Self) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="load-csvloader-new"><pre class="sig scroll"><code>pub fn CsvLoader::new(String, String, has_header? : Bool, delimiter? : Char) -&gt; Self</code></pre><p>A loader over <code>text</code>. With <code>has_header</code> the first record names the columns; without it the columns are <code>column_0</code>, <code>column_1</code>, … Raises <code>Malformed</code> when a quoted field is never closed.</p></div>
 </article>
 <article class="api" id="load-htmlloader"><h3><span class="kind">struct</span>HtmlLoader</h3>
@@ -460,7 +261,7 @@
   source : String
   text : String
 }</code></pre>
-<div class="member" id="load-htmlloader-load"><pre class="sig scroll"><code>pub async fn HtmlLoader::load(Self) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="load-htmlloader-load"><pre class="sig scroll"><code>pub async fn HtmlLoader::load(Self) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="load-htmlloader-new"><pre class="sig scroll"><code>pub fn HtmlLoader::new(String, String) -&gt; Self</code></pre><p>A loader over a HTML text.</p></div>
 </article>
 <article class="api" id="load-jsonloader"><h3><span class="kind">struct</span>JsonLoader</h3>
@@ -470,7 +271,7 @@
   text : String
   text_key : String?
 }</code></pre>
-<div class="member" id="load-jsonloader-load"><pre class="sig scroll"><code>pub async fn JsonLoader::load(Self) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="load-jsonloader-load"><pre class="sig scroll"><code>pub async fn JsonLoader::load(Self) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="load-jsonloader-new"><pre class="sig scroll"><code>pub fn JsonLoader::new(String, String, text_key? : String) -&gt; Self</code></pre><p>A loader over a JSON text.</p></div>
 </article>
 <article class="api" id="load-markdownloader"><h3><span class="kind">struct</span>MarkdownLoader</h3>
@@ -479,7 +280,7 @@
   source : String
   text : String
 }</code></pre>
-<div class="member" id="load-markdownloader-load"><pre class="sig scroll"><code>pub async fn MarkdownLoader::load(Self) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="load-markdownloader-load"><pre class="sig scroll"><code>pub async fn MarkdownLoader::load(Self) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="load-markdownloader-new"><pre class="sig scroll"><code>pub fn MarkdownLoader::new(String, String) -&gt; Self</code></pre><p>A loader over a Markdown text.</p></div>
 </article>
 <article class="api" id="load-textloader"><h3><span class="kind">struct</span>TextLoader</h3>
@@ -488,7 +289,7 @@
   source : String
   text : String
 }</code></pre>
-<div class="member" id="load-textloader-load"><pre class="sig scroll"><code>pub async fn TextLoader::load(Self) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="load-textloader-load"><pre class="sig scroll"><code>pub async fn TextLoader::load(Self) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="load-textloader-new"><pre class="sig scroll"><code>pub fn TextLoader::new(String, String) -&gt; Self</code></pre><p>A loader over <code>text</code>, labelling the document with <code>source</code>.</p></div>
 </article>
 <article class="api" id="load-vfsloader"><h3><span class="kind">struct</span>VfsLoader</h3>
@@ -498,21 +299,21 @@
   root : String
   pattern : String
 }</code></pre>
-<div class="member" id="load-vfsloader-list_matches"><pre class="sig scroll"><code>pub fn VfsLoader::list_matches(Self) -&gt; Array[String] raise @moonrag.Refused</code></pre><p>Collect all file paths under <code>self.root</code> matching <code>self.pattern</code>.</p></div>
-<div class="member" id="load-vfsloader-load"><pre class="sig scroll"><code>pub async fn VfsLoader::load(Self) -&gt; Array[@moonrag.Document]</code></pre></div>
+<div class="member" id="load-vfsloader-list_matches"><pre class="sig scroll"><code>pub fn VfsLoader::list_matches(Self) -&gt; Array[String] raise @spec.Refused</code></pre><p>Collect all file paths under <code>self.root</code> matching <code>self.pattern</code>.</p></div>
+<div class="member" id="load-vfsloader-load"><pre class="sig scroll"><code>pub async fn VfsLoader::load(Self) -&gt; Array[@spec.Document]</code></pre></div>
 <div class="member" id="load-vfsloader-new"><pre class="sig scroll"><code>pub fn VfsLoader::new(&amp;@vfs.Fs, root? : String, pattern? : String) -&gt; Self</code></pre><p>Construct a <code>VfsLoader</code> rooted at <code>root</code>, selecting files matching <code>pattern</code>.</p></div>
-<div class="member" id="load-vfsloader-read_doc"><pre class="sig scroll"><code>pub fn VfsLoader::read_doc(Self, StringView) -&gt; @moonrag.Document raise @moonrag.Refused</code></pre><p>Read a single UTF-8 file through the sandboxed <code>Fs</code> and return it as a <code>Document</code>.</p></div>
-<div class="member" id="load-vfsloader-resolve"><pre class="sig scroll"><code>pub fn VfsLoader::resolve(Self, StringView) -&gt; String raise @moonrag.Refused</code></pre><p>Resolve <code>rel</code> inside <code>self.root</code> using <code>@moonglob.jail_resolve</code>.</p></div>
+<div class="member" id="load-vfsloader-read_doc"><pre class="sig scroll"><code>pub fn VfsLoader::read_doc(Self, StringView) -&gt; @spec.Document raise @spec.Refused</code></pre><p>Read a single UTF-8 file through the sandboxed <code>Fs</code> and return it as a <code>Document</code>.</p></div>
+<div class="member" id="load-vfsloader-resolve"><pre class="sig scroll"><code>pub fn VfsLoader::resolve(Self, StringView) -&gt; String raise @spec.Refused</code></pre><p>Resolve <code>rel</code> inside <code>self.root</code> using <code>@moonglob.jail_resolve</code>.</p></div>
 </article>
 </section>
 <section id="file-top"><h2>load/file</h2><p>The same loaders reading from disk. Native only: a filesystem is not something every target has.</p>
 <h3 id="file-fns">Functions</h3>
-<div class="member" id="file-csv"><pre class="sig scroll"><code>pub async fn csv(String, has_header? : Bool) -&gt; Array[@moonrag.Document]</code></pre><p>The CSV file at <code>path</code>, one document per row.</p></div>
-<div class="member" id="file-html"><pre class="sig scroll"><code>pub async fn html(String) -&gt; Array[@moonrag.Document]</code></pre><p>The HTML file at <code>path</code>, as readable text.</p></div>
-<div class="member" id="file-json"><pre class="sig scroll"><code>pub async fn json(String, text_key? : String) -&gt; Array[@moonrag.Document]</code></pre><p>The JSON file at <code>path</code>, one document per element when it holds an array.</p></div>
-<div class="member" id="file-markdown"><pre class="sig scroll"><code>pub async fn markdown(String) -&gt; Array[@moonrag.Document]</code></pre><p>The Markdown file at <code>path</code>, titled by its first heading.</p></div>
+<div class="member" id="file-csv"><pre class="sig scroll"><code>pub async fn csv(String, has_header? : Bool) -&gt; Array[@spec.Document]</code></pre><p>The CSV file at <code>path</code>, one document per row.</p></div>
+<div class="member" id="file-html"><pre class="sig scroll"><code>pub async fn html(String) -&gt; Array[@spec.Document]</code></pre><p>The HTML file at <code>path</code>, as readable text.</p></div>
+<div class="member" id="file-json"><pre class="sig scroll"><code>pub async fn json(String, text_key? : String) -&gt; Array[@spec.Document]</code></pre><p>The JSON file at <code>path</code>, one document per element when it holds an array.</p></div>
+<div class="member" id="file-markdown"><pre class="sig scroll"><code>pub async fn markdown(String) -&gt; Array[@spec.Document]</code></pre><p>The Markdown file at <code>path</code>, titled by its first heading.</p></div>
 <div class="member" id="file-read"><pre class="sig scroll"><code>pub async fn read(String) -&gt; String</code></pre><p>The whole file at <code>path</code> as text.  Raises whatever the filesystem raises for a missing or unreadable file, and refuses text that is not valid UTF-8 rather than substituting replacement characters — a corpus with a silently mangled encoding is worse than one that fails to load.</p></div>
-<div class="member" id="file-text"><pre class="sig scroll"><code>pub async fn text(String) -&gt; Array[@moonrag.Document]</code></pre><p>The file at <code>path</code> as one document.</p></div>
+<div class="member" id="file-text"><pre class="sig scroll"><code>pub async fn text(String) -&gt; Array[@spec.Document]</code></pre><p>The file at <code>path</code> as one document.</p></div>
 </section>
 <section id="index-top"><h2>index</h2><p>Incremental indexing: a content hash per id, so a second run over an unchanged corpus embeds nothing.</p>
 <article class="api" id="index-cleanup"><h3><span class="kind">enum</span>Cleanup</h3>
@@ -527,41 +328,41 @@
 <article class="api" id="index-indexer"><h3><span class="kind">struct</span>Indexer</h3>
 <p>Keeps a store and a record of what it holds in step.  <code>index</code> is the only operation: hand it the documents a source produces now, and it adds the new ones, replaces the changed ones, leaves the unchanged ones alone, and — depending on <code>cleanup</code> — removes the ones that disappeared.</p>
 <pre class="sig scroll"><code>pub struct Indexer {
-  store : &amp;@moonrag.VectorStore
+  store : &amp;@spec.VectorStore
   source_key : String
   mut records : Array[(String, Bytes, String?)]
 }</code></pre>
 <div class="member" id="index-indexer-ids"><pre class="sig scroll"><code>pub fn Indexer::ids(Self) -&gt; Array[String]</code></pre><p>The ids the indexer holds, in the order they were first indexed.</p></div>
-<div class="member" id="index-indexer-index"><pre class="sig scroll"><code>pub async fn Indexer::index(Self, Array[@moonrag.Document], cleanup? : Cleanup) -&gt; Stats</code></pre><p>Bring the store in line with <code>documents</code>, returning what changed.  A document whose id is already indexed with the same content is skipped, so the expensive part — embedding — does not happen twice. A document with the same id and different content replaces the stored one; there is never a second copy of one id.</p></div>
+<div class="member" id="index-indexer-index"><pre class="sig scroll"><code>pub async fn Indexer::index(Self, Array[@spec.Document], cleanup? : Cleanup) -&gt; Stats</code></pre><p>Bring the store in line with <code>documents</code>, returning what changed.  A document whose id is already indexed with the same content is skipped, so the expensive part — embedding — does not happen twice. A document with the same id and different content replaces the stored one; there is never a second copy of one id.</p></div>
 <div class="member" id="index-indexer-len"><pre class="sig scroll"><code>pub fn Indexer::len(Self) -&gt; Int32</code></pre><p>The number of documents this indexer has recorded.</p></div>
-<div class="member" id="index-indexer-new"><pre class="sig scroll"><code>pub fn Indexer::new(&amp;@moonrag.VectorStore, source_key? : String) -&gt; Self</code></pre><p>An indexer over <code>store</code>. <code>source_key</code> names the metadata key that identifies where a document came from; the default is <code>source</code>, the key every loader writes.</p></div>
+<div class="member" id="index-indexer-new"><pre class="sig scroll"><code>pub fn Indexer::new(&amp;@spec.VectorStore, source_key? : String) -&gt; Self</code></pre><p>An indexer over <code>store</code>. <code>source_key</code> names the metadata key that identifies where a document came from; the default is <code>source</code>, the key every loader writes.</p></div>
 </article>
 <article class="api" id="index-parentchildretriever"><h3><span class="kind">struct</span>ParentChildRetriever</h3>
 <p>Wraps a child-chunk <code>&amp;@moonrag.Retriever</code> and automatically promotes matched siblings to their parent document when at least <code>merge_threshold</code> children of the same parent appear in the candidate set.</p>
 <pre class="sig scroll"><code>pub struct ParentChildRetriever {
-  inner : &amp;@moonrag.Retriever
-  index : @moonrag.ParentChildIndex
+  inner : &amp;@spec.Retriever
+  index : @spec.ParentChildIndex
   fetch_limit : Int32
   merge_threshold : Int32
 }</code></pre>
-<div class="member" id="index-parentchildretriever-new"><pre class="sig scroll"><code>pub fn ParentChildRetriever::new(&amp;@moonrag.Retriever, @moonrag.ParentChildIndex, fetch_limit? : Int32, merge_threshold? : Int32) -&gt; Self</code></pre></div>
-<div class="member" id="index-parentchildretriever-retrieve"><pre class="sig scroll"><code>pub async fn ParentChildRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[@moonrag.Scored]</code></pre></div>
+<div class="member" id="index-parentchildretriever-new"><pre class="sig scroll"><code>pub fn ParentChildRetriever::new(&amp;@spec.Retriever, @spec.ParentChildIndex, fetch_limit? : Int32, merge_threshold? : Int32) -&gt; Self</code></pre></div>
+<div class="member" id="index-parentchildretriever-retrieve"><pre class="sig scroll"><code>pub async fn ParentChildRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[@spec.Scored]</code></pre></div>
 </article>
 <article class="api" id="index-raptorindex"><h3><span class="kind">struct</span>RaptorIndex</h3>
 <p>Multi-level recursive abstractive tree index.</p>
 <pre class="sig scroll"><code>pub struct RaptorIndex {
-  embedder : &amp;@moonrag.Embedder
+  embedder : &amp;@spec.Embedder
   summarizer : &amp;RaptorSummarizer
   nodes : Array[RaptorNode]
   levels : Array[Array[Int32]]
   cluster_size : Int32
   max_levels : Int32
 }</code></pre>
-<div class="member" id="index-raptorindex-build"><pre class="sig scroll"><code>pub async fn RaptorIndex::build(Self, Array[@moonrag.Document]) -&gt; Unit</code></pre><p>Build the recursive tree from leaf <code>documents</code>.</p></div>
+<div class="member" id="index-raptorindex-build"><pre class="sig scroll"><code>pub async fn RaptorIndex::build(Self, Array[@spec.Document]) -&gt; Unit</code></pre><p>Build the recursive tree from leaf <code>documents</code>.</p></div>
 <div class="member" id="index-raptorindex-height"><pre class="sig scroll"><code>pub fn RaptorIndex::height(Self) -&gt; Int32</code></pre><p>Number of levels built (level 0 is leaves).</p></div>
-<div class="member" id="index-raptorindex-new"><pre class="sig scroll"><code>pub fn RaptorIndex::new(&amp;@moonrag.Embedder, &amp;RaptorSummarizer, cluster_size? : Int32, max_levels? : Int32) -&gt; Self</code></pre></div>
+<div class="member" id="index-raptorindex-new"><pre class="sig scroll"><code>pub fn RaptorIndex::new(&amp;@spec.Embedder, &amp;RaptorSummarizer, cluster_size? : Int32, max_levels? : Int32) -&gt; Self</code></pre></div>
 <div class="member" id="index-raptorindex-node_count"><pre class="sig scroll"><code>pub fn RaptorIndex::node_count(Self) -&gt; Int32</code></pre><p>Number of nodes across all tree levels.</p></div>
-<div class="member" id="index-raptorindex-search"><pre class="sig scroll"><code>pub fn RaptorIndex::search(Self, ArrayView[Double], limit? : Int32, mode? : RaptorMode) -&gt; Array[@moonrag.Scored]</code></pre><p>Search the RAPTOR tree using <code>mode</code> (<code>CollapsedTree</code> or <code>TreeTraversal</code>).</p></div>
+<div class="member" id="index-raptorindex-search"><pre class="sig scroll"><code>pub fn RaptorIndex::search(Self, ArrayView[Double], limit? : Int32, mode? : RaptorMode) -&gt; Array[@spec.Scored]</code></pre><p>Search the RAPTOR tree using <code>mode</code> (<code>CollapsedTree</code> or <code>TreeTraversal</code>).</p></div>
 </article>
 <article class="api" id="index-raptormode"><h3><span class="kind">enum</span>RaptorMode</h3>
 <p>Search mode for [<code>RaptorIndex</code>].</p>
@@ -575,7 +376,7 @@
 <pre class="sig scroll"><code>pub(all) struct RaptorNode {
   id : String
   level : Int32
-  document : @moonrag.Document
+  document : @spec.Document
   vector : Array[Double]
   children : Array[Int32]
 }</code></pre>
@@ -587,7 +388,7 @@
   mode : RaptorMode
 }</code></pre>
 <div class="member" id="index-raptorretriever-new"><pre class="sig scroll"><code>pub fn RaptorRetriever::new(RaptorIndex, mode? : RaptorMode) -&gt; Self</code></pre></div>
-<div class="member" id="index-raptorretriever-retrieve"><pre class="sig scroll"><code>pub async fn RaptorRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[@moonrag.Scored]</code></pre></div>
+<div class="member" id="index-raptorretriever-retrieve"><pre class="sig scroll"><code>pub async fn RaptorRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[@spec.Scored]</code></pre></div>
 </article>
 <article class="api" id="index-stats"><h3><span class="kind">struct</span>Stats</h3>
 <p>What one <code>index</code> call did.</p>
@@ -601,14 +402,14 @@
 <article class="api" id="index-windowretriever"><h3><span class="kind">struct</span>WindowRetriever</h3>
 <p>Expands each matched sentence chunk with <code>±window</code> neighboring sentences from the same registered source document.</p>
 <pre class="sig scroll"><code>pub struct WindowRetriever {
-  inner : &amp;@moonrag.Retriever
+  inner : &amp;@spec.Retriever
   sentences_by_doc : Map[String, Array[String]]
   window : Int32
   separator : String
 }</code></pre>
-<div class="member" id="index-windowretriever-new"><pre class="sig scroll"><code>pub fn WindowRetriever::new(&amp;@moonrag.Retriever, window? : Int32, separator? : String) -&gt; Self</code></pre></div>
+<div class="member" id="index-windowretriever-new"><pre class="sig scroll"><code>pub fn WindowRetriever::new(&amp;@spec.Retriever, window? : Int32, separator? : String) -&gt; Self</code></pre></div>
 <div class="member" id="index-windowretriever-register"><pre class="sig scroll"><code>pub fn WindowRetriever::register(Self, String, Array[String]) -&gt; Unit</code></pre><p>Register the ordered sentences belonging to <code>source_id</code>.</p></div>
-<div class="member" id="index-windowretriever-retrieve"><pre class="sig scroll"><code>pub async fn WindowRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[@moonrag.Scored]</code></pre></div>
+<div class="member" id="index-windowretriever-retrieve"><pre class="sig scroll"><code>pub async fn WindowRetriever::retrieve(Self, String, limit~ : Int32) -&gt; Array[@spec.Scored]</code></pre></div>
 </article>
 <article class="api" id="index-raptorsummarizer"><h3><span class="kind">trait</span>RaptorSummarizer</h3>
 <p>Abstraction contract producing a summary for a cluster of documents.</p>
@@ -629,27 +430,27 @@
 <p>A <code>VectorStore</code> held in a SQL table over any <code>moondb</code> <code>AsyncDriver</code>.</p>
 <pre class="sig scroll"><code>pub struct SqlVectorStore[T] {
   driver : T
-  embedder : &amp;@moonrag.Embedder
+  embedder : &amp;@moonbitstack/moonrag/spec.Embedder
   dimension : Int32
   table : String
   mut counter : Int32
 }</code></pre>
-<div class="member" id="sql-sqlvectorstore-add"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::add(Self[T], Array[@moonrag.Document]) -&gt; Array[String]</code></pre></div>
-<div class="member" id="sql-sqlvectorstore-clear"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::clear(Self[T]) -&gt; Unit</code></pre></div>
-<div class="member" id="sql-sqlvectorstore-create"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::create(Self[T], pg_index? : PgIndexKind) -&gt; Unit</code></pre><p>Create the table, extension, and optional pgvector index (<code>HNSW</code> or <code>IVFFlat</code>).</p></div>
-<div class="member" id="sql-sqlvectorstore-delete"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::delete(Self[T], ArrayView[String]) -&gt; Unit</code></pre></div>
-<div class="member" id="sql-sqlvectorstore-get"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::get(Self[T], String) -&gt; @moonrag.Document?</code></pre></div>
-<div class="member" id="sql-sqlvectorstore-hybrid_search"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::hybrid_search(Self[T], ArrayView[Double], String, limit? : Int32, fetch_limit? : Int32, rrf_k? : Double, filter? : @moonrag.Filter) -&gt; Array[@moonrag.Scored]</code></pre><p>Execute hybrid dense (<code>pgvector</code>) + lexical (<code>tsvector</code>) RRF search on PostgreSQL.</p></div>
-<div class="member" id="sql-sqlvectorstore-len"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::len(Self[T]) -&gt; Int64</code></pre></div>
-<div class="member" id="sql-sqlvectorstore-new"><pre class="sig scroll"><code>pub fn[T] SqlVectorStore::new(T, &amp;@moonrag.Embedder, dimension~ : Int32, table? : String) -&gt; Self[T] raise</code></pre></div>
-<div class="member" id="sql-sqlvectorstore-search"><pre class="sig scroll"><code>pub async fn[T : @spec.AsyncDriver] SqlVectorStore::search(Self[T], ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -&gt; Array[@moonrag.Scored]</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-add"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::add(Self[T], Array[@moonbitstack/moonrag/spec.Document]) -&gt; Array[String]</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-clear"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::clear(Self[T]) -&gt; Unit</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-create"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::create(Self[T], pg_index? : PgIndexKind) -&gt; Unit</code></pre><p>Create the table, extension, and optional pgvector index (<code>HNSW</code> or <code>IVFFlat</code>).</p></div>
+<div class="member" id="sql-sqlvectorstore-delete"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::delete(Self[T], ArrayView[String]) -&gt; Unit</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-get"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::get(Self[T], String) -&gt; @moonbitstack/moonrag/spec.Document?</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-hybrid_search"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::hybrid_search(Self[T], ArrayView[Double], String, limit? : Int32, fetch_limit? : Int32, rrf_k? : Double, filter? : @moonbitstack/moonrag/spec.Filter) -&gt; Array[@moonbitstack/moonrag/spec.Scored]</code></pre><p>Execute hybrid dense (<code>pgvector</code>) + lexical (<code>tsvector</code>) RRF search on PostgreSQL.</p></div>
+<div class="member" id="sql-sqlvectorstore-len"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::len(Self[T]) -&gt; Int64</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-new"><pre class="sig scroll"><code>pub fn[T] SqlVectorStore::new(T, &amp;@moonbitstack/moonrag/spec.Embedder, dimension~ : Int32, table? : String) -&gt; Self[T] raise</code></pre></div>
+<div class="member" id="sql-sqlvectorstore-search"><pre class="sig scroll"><code>pub async fn[T : @moonbitstack/moondb/spec.AsyncDriver] SqlVectorStore::search(Self[T], ArrayView[Double], limit~ : Int32, filter? : @moonbitstack/moonrag/spec.Filter) -&gt; Array[@moonbitstack/moonrag/spec.Scored]</code></pre></div>
 </article>
 <h3 id="sql-fns">Functions</h3>
 <div class="member" id="sql-from_vector_value"><pre class="sig scroll"><code>pub fn from_vector_value(FixedArray[Float]) -&gt; Array[Double]</code></pre><p>Convert a <code>FixedArray[Float]</code> vector value back into <code>Array[Double]</code>.</p></div>
 <div class="member" id="sql-pg_hybrid_rrf_sql"><pre class="sig scroll"><code>pub fn pg_hybrid_rrf_sql(String, String, String, String, String, String, String) -&gt; String</code></pre><p>Build a single PostgreSQL SQL statement fusing <code>pgvector</code> cosine distance and <code>tsvector</code> full-text search via Reciprocal Rank Fusion (RRF).</p></div>
 <div class="member" id="sql-pgvector_index_sql"><pre class="sig scroll"><code>pub fn pgvector_index_sql(String, kind? : PgIndexKind) -&gt; String</code></pre><p>Build the <code>CREATE INDEX</code> statement for <code>table</code> using <code>kind</code>.</p></div>
 <div class="member" id="sql-pgvector_search_sql"><pre class="sig scroll"><code>pub fn pgvector_search_sql(String, String, String, String) -&gt; String</code></pre><p>Build the parameterized pgvector cosine-similarity <code>SELECT</code> statement.</p></div>
-<div class="member" id="sql-to_vector_value"><pre class="sig scroll"><code>pub fn to_vector_value(ArrayView[Double]) -&gt; @spec.Value</code></pre><p>Convert a <code>Double</code> vector into <code>@moondb.Value::Vector(FixedArray[Float])</code>.</p></div>
+<div class="member" id="sql-to_vector_value"><pre class="sig scroll"><code>pub fn to_vector_value(ArrayView[Double]) -&gt; @moonbitstack/moondb/spec.Value</code></pre><p>Convert a <code>Double</code> vector into <code>@moondb.Value::Vector(FixedArray[Float])</code>.</p></div>
 </section>
         </div>
 
@@ -661,28 +462,6 @@
           <div class="rail-body">
             <div class="toc">
               <div class="group"><b>moonrag</b>
-<a href="#moonrag-refused">Refused</a>
-<a href="#moonrag-candidate">Candidate</a>
-<a href="#moonrag-document">Document</a>
-<a href="#moonrag-filter">Filter</a>
-<a href="#moonrag-graphragconfig">GraphRagConfig</a>
-<a href="#moonrag-hashingembedder">HashingEmbedder</a>
-<a href="#moonrag-inmemoryvectorstore">InMemoryVectorStore</a>
-<a href="#moonrag-indexkind">IndexKind</a>
-<a href="#moonrag-mmrretriever">MmrRetriever</a>
-<a href="#moonrag-order">Order</a>
-<a href="#moonrag-parentchildindex">ParentChildIndex</a>
-<a href="#moonrag-scored">Scored</a>
-<a href="#moonrag-searchconfig">SearchConfig</a>
-<a href="#moonrag-selfquery">SelfQuery</a>
-<a href="#moonrag-similarityretriever">SimilarityRetriever</a>
-<a href="#moonrag-splitconfig">SplitConfig</a>
-<a href="#moonrag-embedder">Embedder</a>
-<a href="#moonrag-loader">Loader</a>
-<a href="#moonrag-multivectorembedder">MultiVectorEmbedder</a>
-<a href="#moonrag-retriever">Retriever</a>
-<a href="#moonrag-splitter">Splitter</a>
-<a href="#moonrag-vectorstore">VectorStore</a>
 <a href="#moonrag-fns">Functions</a>
 </div>
 <div class="group"><b>split</b>

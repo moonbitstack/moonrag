@@ -22,9 +22,9 @@ pub fn WeaviateStore::new(
   class_name~ : String = "MoonragDocument",
   transport? : &@moonfetch.HttpTransport,
 ) -> WeaviateStore raise {
-  guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
+  guard dimension > 0 else { raise @moonrag.Refused::Empty(what="dimension") }
   guard is_identifier(class_name) else {
-    raise @moonrag.Malformed(at=0, why="class name")
+    raise @moonrag.Refused::Malformed(at=0, why="class name")
   }
   let http : &@moonfetch.HttpTransport = match transport {
     Some(t) => t
@@ -112,7 +112,7 @@ fn WeaviateStore::assign_id(
   match document.id {
     Some(id) =>
       if id == "" {
-        raise @moonrag.Empty(what="document id")
+        raise @moonrag.Refused::Empty(what="document id")
       } else {
         id
       }
@@ -165,7 +165,10 @@ pub async fn WeaviateStore::create(self : WeaviateStore) -> Unit {
     body,
   )
   guard (code >= 200 && code < 300) || code == 422 else {
-    raise @moonrag.Malformed(at=0, why="weaviate schema: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="weaviate schema: " + code.to_string(),
+    )
   }
 }
 
@@ -206,7 +209,10 @@ async fn WeaviateStore::all_objects(
     "&include=vector&limit=10000"
   let (code, text) = call(self.transport, @method.Method::Get, url, "")
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="weaviate objects: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="weaviate objects: " + code.to_string(),
+    )
   }
   let out : Array[WeaviateObject] = []
   let root = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
@@ -272,7 +278,10 @@ pub async fn WeaviateStore::len(self : WeaviateStore) -> Int64 {
   let url = self.base + "/v1/objects?class=" + self.class_name + "&limit=1"
   let (code, text) = call(self.transport, @method.Method::Get, url, "")
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="weaviate count: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="weaviate count: " + code.to_string(),
+    )
   }
   match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) =>
@@ -291,12 +300,18 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn add(self, documents) {
     documents.map(fn(document) { document.text })[:],
   )
   guard vectors.length() == documents.length() else {
-    raise @moonrag.Mismatch(got=vectors.length(), want=documents.length())
+    raise @moonrag.Refused::Mismatch(
+      got=vectors.length(),
+      want=documents.length(),
+    )
   }
   let returned : Array[String] = []
   for i, document in documents {
     guard vectors[i].length() == self.dimension else {
-      raise @moonrag.Mismatch(got=vectors[i].length(), want=self.dimension)
+      raise @moonrag.Refused::Mismatch(
+        got=vectors[i].length(),
+        want=self.dimension,
+      )
     }
     let id = self.assign_id(document)
     returned.push(id)
@@ -338,7 +353,7 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn add(self, documents) {
       body,
     )
     guard code >= 200 && code < 300 else {
-      raise @moonrag.Malformed(
+      raise @moonrag.Refused::Malformed(
         at=0,
         why="weaviate object: " + code.to_string() + " " + text,
       )
@@ -370,7 +385,7 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn search(
   filter?,
 ) {
   guard vector.length() == self.dimension else {
-    raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+    raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
   }
   if limit <= 0 {
     return []
@@ -382,7 +397,10 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn search(
       continue
     }
     guard object.vector.length() == vector.length() else {
-      raise @moonrag.Mismatch(got=object.vector.length(), want=vector.length())
+      raise @moonrag.Refused::Mismatch(
+        got=object.vector.length(),
+        want=vector.length(),
+      )
     }
     hits.push({
       document: object.document,

@@ -3,7 +3,7 @@ package "moonbitstack/moonrag/load"
 
 import {
   "moonbitstack/moonnet/vfs",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
 }
 
 // Values
@@ -17,54 +17,54 @@ pub struct CsvLoader {
   has_header : Bool
   delimiter : Char
 }
-pub async fn CsvLoader::load(Self) -> Array[@moonrag.Document]
+pub async fn CsvLoader::load(Self) -> Array[@spec.Document]
 pub fn CsvLoader::new(String, String, has_header? : Bool, delimiter? : Char) -> Self
-pub impl @moonrag.Loader for CsvLoader
+pub impl @spec.Loader for CsvLoader
 
 pub struct HtmlLoader {
   source : String
   text : String
 }
-pub async fn HtmlLoader::load(Self) -> Array[@moonrag.Document]
+pub async fn HtmlLoader::load(Self) -> Array[@spec.Document]
 pub fn HtmlLoader::new(String, String) -> Self
-pub impl @moonrag.Loader for HtmlLoader
+pub impl @spec.Loader for HtmlLoader
 
 pub struct JsonLoader {
   source : String
   text : String
   text_key : String?
 }
-pub async fn JsonLoader::load(Self) -> Array[@moonrag.Document]
+pub async fn JsonLoader::load(Self) -> Array[@spec.Document]
 pub fn JsonLoader::new(String, String, text_key? : String) -> Self
-pub impl @moonrag.Loader for JsonLoader
+pub impl @spec.Loader for JsonLoader
 
 pub struct MarkdownLoader {
   source : String
   text : String
 }
-pub async fn MarkdownLoader::load(Self) -> Array[@moonrag.Document]
+pub async fn MarkdownLoader::load(Self) -> Array[@spec.Document]
 pub fn MarkdownLoader::new(String, String) -> Self
-pub impl @moonrag.Loader for MarkdownLoader
+pub impl @spec.Loader for MarkdownLoader
 
 pub struct TextLoader {
   source : String
   text : String
 }
-pub async fn TextLoader::load(Self) -> Array[@moonrag.Document]
+pub async fn TextLoader::load(Self) -> Array[@spec.Document]
 pub fn TextLoader::new(String, String) -> Self
-pub impl @moonrag.Loader for TextLoader
+pub impl @spec.Loader for TextLoader
 
 pub struct VfsLoader {
   fs : &@vfs.Fs
   root : String
   pattern : String
 }
-pub fn VfsLoader::list_matches(Self) -> Array[String] raise @moonrag.Refused
-pub async fn VfsLoader::load(Self) -> Array[@moonrag.Document]
+pub fn VfsLoader::list_matches(Self) -> Array[String] raise @spec.Refused
+pub async fn VfsLoader::load(Self) -> Array[@spec.Document]
 pub fn VfsLoader::new(&@vfs.Fs, root? : String, pattern? : String) -> Self
-pub fn VfsLoader::read_doc(Self, StringView) -> @moonrag.Document raise @moonrag.Refused
-pub fn VfsLoader::resolve(Self, StringView) -> String raise @moonrag.Refused
-pub impl @moonrag.Loader for VfsLoader
+pub fn VfsLoader::read_doc(Self, StringView) -> @spec.Document raise @spec.Refused
+pub fn VfsLoader::resolve(Self, StringView) -> String raise @spec.Refused
+pub impl @spec.Loader for VfsLoader
 
 // Type aliases
 

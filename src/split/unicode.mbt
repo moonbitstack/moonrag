@@ -52,9 +52,9 @@ pub fn UnicodeSplitter::new(
   add_start_index~ : Bool = false,
   measure? : (StringView) -> Int32,
 ) -> UnicodeSplitter raise {
-  guard chunk_size > 0 else { raise @moonrag.Empty(what="chunk_size") }
+  guard chunk_size > 0 else { raise @moonrag.Refused::Empty(what="chunk_size") }
   guard chunk_overlap >= 0 && chunk_overlap <= chunk_size else {
-    raise @moonrag.Exceeded(limit=chunk_size, got=chunk_overlap)
+    raise @moonrag.Refused::Exceeded(limit=chunk_size, got=chunk_overlap)
   }
   {
     chunk_size,

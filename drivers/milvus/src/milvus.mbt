@@ -20,9 +20,9 @@ pub fn MilvusStore::new(
   collection~ : String = "moonrag_documents",
   transport? : &@moonfetch.HttpTransport,
 ) -> MilvusStore raise {
-  guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
+  guard dimension > 0 else { raise @moonrag.Refused::Empty(what="dimension") }
   guard is_identifier(collection) else {
-    raise @moonrag.Malformed(at=0, why="collection name")
+    raise @moonrag.Refused::Malformed(at=0, why="collection name")
   }
   let http : &@moonfetch.HttpTransport = match transport {
     Some(t) => t
@@ -39,7 +39,7 @@ fn MilvusStore::assign_id(
   match document.id {
     Some(id) =>
       if id == "" {
-        raise @moonrag.Empty(what="document id")
+        raise @moonrag.Refused::Empty(what="document id")
       } else {
         id
       }
@@ -74,7 +74,10 @@ async fn MilvusStore::rows_with(
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="milvus query: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="milvus query: " + code.to_string(),
+    )
   }
   rows_of(text)
 }
@@ -112,7 +115,7 @@ pub async fn MilvusStore::create(self : MilvusStore) -> Unit {
     load,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(
+    raise @moonrag.Refused::Malformed(
       at=0,
       why="milvus load: " + code.to_string() + " " + text,
     )
@@ -157,7 +160,10 @@ pub async fn MilvusStore::len(self : MilvusStore) -> Int64 {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="milvus count: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="milvus count: " + code.to_string(),
+    )
   }
   match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) =>
@@ -248,14 +254,20 @@ pub impl @moonrag.VectorStore for MilvusStore with fn add(self, documents) {
     documents.map(fn(document) { document.text })[:],
   )
   guard vectors.length() == documents.length() else {
-    raise @moonrag.Mismatch(got=vectors.length(), want=documents.length())
+    raise @moonrag.Refused::Mismatch(
+      got=vectors.length(),
+      want=documents.length(),
+    )
   }
   let data : Array[@json.Json] = []
   let returned : Array[String] = []
   let texts : Array[String] = []
   for i, document in documents {
     guard vectors[i].length() == self.dimension else {
-      raise @moonrag.Mismatch(got=vectors[i].length(), want=self.dimension)
+      raise @moonrag.Refused::Mismatch(
+        got=vectors[i].length(),
+        want=self.dimension,
+      )
     }
     let id = self.assign_id(document)
     returned.push(id)
@@ -294,7 +306,7 @@ pub impl @moonrag.VectorStore for MilvusStore with fn add(self, documents) {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(
+    raise @moonrag.Refused::Malformed(
       at=0,
       why="milvus upsert: " + code.to_string() + " " + text,
     )
@@ -322,7 +334,7 @@ pub impl @moonrag.VectorStore for MilvusStore with fn search(
   filter?,
 ) {
   guard vector.length() == self.dimension else {
-    raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+    raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
   }
   if limit <= 0 {
     return []
@@ -334,7 +346,10 @@ pub impl @moonrag.VectorStore for MilvusStore with fn search(
       continue
     }
     guard row.vector.length() == vector.length() else {
-      raise @moonrag.Mismatch(got=row.vector.length(), want=vector.length())
+      raise @moonrag.Refused::Mismatch(
+        got=row.vector.length(),
+        want=vector.length(),
+      )
     }
     hits.push({ document, score: 1.0 - @dist.cos(vector, row.vector[:]), })
   }

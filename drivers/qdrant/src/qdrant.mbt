@@ -26,9 +26,9 @@ pub fn QdrantStore::new(
   collection~ : String = "moonrag_documents",
   transport? : &@moonfetch.HttpTransport,
 ) -> QdrantStore raise {
-  guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
+  guard dimension > 0 else { raise @moonrag.Refused::Empty(what="dimension") }
   guard is_identifier(collection) else {
-    raise @moonrag.Malformed(at=0, why="collection name")
+    raise @moonrag.Refused::Malformed(at=0, why="collection name")
   }
   let http : &@moonfetch.HttpTransport = match transport {
     Some(t) => t
@@ -110,7 +110,7 @@ fn QdrantStore::assign_id(
   match document.id {
     Some(id) =>
       if id == "" {
-        raise @moonrag.Empty(what="document id")
+        raise @moonrag.Refused::Empty(what="document id")
       } else {
         id
       }
@@ -215,7 +215,10 @@ pub async fn QdrantStore::create(self : QdrantStore) -> Unit {
     body,
   )
   guard (code >= 200 && code < 300) || code == 409 else {
-    raise @moonrag.Malformed(at=0, why="qdrant create: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="qdrant create: " + code.to_string(),
+    )
   }
 }
 
@@ -238,7 +241,10 @@ pub async fn QdrantStore::len(self : QdrantStore) -> Int64 {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="qdrant count: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="qdrant count: " + code.to_string(),
+    )
   }
   let count = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(root) =>
@@ -262,13 +268,19 @@ pub impl @moonrag.VectorStore for QdrantStore with fn add(self, documents) {
     documents.map(fn(document) { document.text })[:],
   )
   guard vectors.length() == documents.length() else {
-    raise @moonrag.Mismatch(got=vectors.length(), want=documents.length())
+    raise @moonrag.Refused::Mismatch(
+      got=vectors.length(),
+      want=documents.length(),
+    )
   }
   let points : Array[@json.Json] = []
   let ids : Array[String] = []
   for i, document in documents {
     guard vectors[i].length() == self.dimension else {
-      raise @moonrag.Mismatch(got=vectors[i].length(), want=self.dimension)
+      raise @moonrag.Refused::Mismatch(
+        got=vectors[i].length(),
+        want=self.dimension,
+      )
     }
     let id = self.assign_id(document)
     ids.push(id)
@@ -283,7 +295,10 @@ pub impl @moonrag.VectorStore for QdrantStore with fn add(self, documents) {
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="qdrant upsert: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="qdrant upsert: " + code.to_string(),
+    )
   }
   ids
 }
@@ -318,7 +333,7 @@ pub impl @moonrag.VectorStore for QdrantStore with fn search(
   filter?,
 ) {
   guard vector.length() == self.dimension else {
-    raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+    raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
   }
   if limit <= 0 {
     return []
@@ -338,7 +353,10 @@ pub impl @moonrag.VectorStore for QdrantStore with fn search(
     body,
   )
   guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="qdrant scroll: " + code.to_string())
+    raise @moonrag.Refused::Malformed(
+      at=0,
+      why="qdrant scroll: " + code.to_string(),
+    )
   }
   let points : Array[@json.Json] = match
     @moonjson.loads(text[:], flavor=@moonjson.strict) {
@@ -360,7 +378,10 @@ pub impl @moonrag.VectorStore for QdrantStore with fn search(
       continue
     }
     guard stored.length() == vector.length() else {
-      raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
+      raise @moonrag.Refused::Mismatch(
+        got=stored.length(),
+        want=vector.length(),
+      )
     }
     hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }

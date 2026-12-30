@@ -19,9 +19,9 @@ pub fn[T] SqlVectorStore::new(
   dimension~ : Int32,
   table~ : String = "moonrag_documents",
 ) -> SqlVectorStore[T] raise {
-  guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
+  guard dimension > 0 else { raise @moonrag.Refused::Empty(what="dimension") }
   guard is_identifier(table) else {
-    raise @moonrag.Malformed(at=0, why="table name")
+    raise @moonrag.Refused::Malformed(at=0, why="table name")
   }
   { driver, embedder, dimension, table, counter: 0, }
 }
@@ -42,7 +42,7 @@ fn meta_json(document : @moonrag.Document) -> String {
 fn stored_json(text : String, at : Int32) -> @json.Json raise {
   @moonjson.loads(text[:], flavor=@moonjson.strict) catch {
     (refused : @moonjson.Refused) =>
-      raise @moonrag.Malformed(at~, why=refused.message())
+      raise @moonrag.Refused::Malformed(at~, why=refused.message())
   }
 }
 
@@ -54,9 +54,14 @@ fn document_of_row(row : @moondb.Row) -> @moonrag.Document raise {
     @moondb.Value::Text(text) | @moondb.Value::Json(text) =>
       match stored_json(text, 2) {
         @json.Json::Object(fields) => fields
-        _ => raise @moonrag.Malformed(at=0, why="metadata is not an object")
+        _ =>
+          raise @moonrag.Refused::Malformed(
+            at=0,
+            why="metadata is not an object",
+          )
       }
-    other => raise @moonrag.Malformed(at=2, why="metadata is " + other.kind())
+    other =>
+      raise @moonrag.Refused::Malformed(at=2, why="metadata is " + other.kind())
   }
   @moonrag.Document::new(text, id~, meta~)
 }
@@ -69,7 +74,7 @@ async fn[T : @moondb.AsyncDriver] SqlVectorStore::assign_id(
   match document.id {
     Some(id) =>
       if id == "" {
-        raise @moonrag.Empty(what="document id")
+        raise @moonrag.Refused::Empty(what="document id")
       } else {
         id
       }
@@ -110,7 +115,7 @@ pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::len(
 ) -> Int64 {
   let rows = self.driver.query("SELECT COUNT(*) FROM " + self.table_sql(), [])
   guard rows.length() == 1 else {
-    raise @moonrag.Malformed(at=0, why="count returned no row")
+    raise @moonrag.Refused::Malformed(at=0, why="count returned no row")
   }
   rows[0].int64(0)
 }
@@ -160,11 +165,14 @@ pub impl[T : @moondb.AsyncDriver] @moonrag.VectorStore for SqlVectorStore[T] wit
     documents.map(fn(document) { document.text })[:],
   )
   guard vectors.length() == documents.length() else {
-    raise @moonrag.Mismatch(got=vectors.length(), want=documents.length())
+    raise @moonrag.Refused::Mismatch(
+      got=vectors.length(),
+      want=documents.length(),
+    )
   }
   for vector in vectors {
     guard vector.length() == self.dimension else {
-      raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+      raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
     }
   }
   let spec = self.driver.spec()
@@ -227,7 +235,7 @@ pub impl[T : @moondb.AsyncDriver] @moonrag.VectorStore for SqlVectorStore[T] wit
   filter?,
 ) {
   guard vector.length() == self.dimension else {
-    raise @moonrag.Mismatch(got=vector.length(), want=self.dimension)
+    raise @moonrag.Refused::Mismatch(got=vector.length(), want=self.dimension)
   }
   if limit <= 0 {
     return []
@@ -262,7 +270,10 @@ async fn[T : @moondb.AsyncDriver] SqlVectorStore::search_mysql(
     }
     let stored = decode_vector_string(row.text(3))
     guard stored.length() == vector.length() else {
-      raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
+      raise @moonrag.Refused::Mismatch(
+        got=stored.length(),
+        want=vector.length(),
+      )
     }
     hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }
@@ -286,7 +297,10 @@ async fn[T : @moondb.AsyncDriver] SqlVectorStore::search_here(
     }
     let stored = decode_vector(row.blob(3)[:])
     guard stored.length() == vector.length() else {
-      raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
+      raise @moonrag.Refused::Mismatch(
+        got=stored.length(),
+        want=vector.length(),
+      )
     }
     hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }

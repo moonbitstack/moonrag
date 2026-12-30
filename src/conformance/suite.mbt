@@ -15,24 +15,27 @@ pub async fn run_vector_store_suite(
   let corpus = standard_corpus()
   let ids = store.add(corpus)
   guard ids.length() == corpus.length() else {
-    raise @moonrag.Mismatch(got=ids.length(), want=corpus.length())
+    raise @moonrag.Refused::Mismatch(got=ids.length(), want=corpus.length())
   }
   // Idempotent overwrite on existing ID.
   let overwrite_ids = store.add([
     @moonrag.Document::new(corpus[0].text, id="c1", meta=corpus[0].meta),
   ])
   guard overwrite_ids == ["c1"] else {
-    raise @moonrag.Malformed(at=0, why="overwrite did not preserve id")
+    raise @moonrag.Refused::Malformed(at=0, why="overwrite did not preserve id")
   }
   // Query embeddings & descending score order.
   let qvecs = embedder.embed(["WebAssembly vector graph"][:])
   let hits = store.search(qvecs[0][:], limit=3)
   guard hits.length() <= 3 && hits.length() > 0 else {
-    raise @moonrag.Empty(what="conformance search returned no hits")
+    raise @moonrag.Refused::Empty(what="conformance search returned no hits")
   }
   for i = 1; i < hits.length(); i = i + 1 {
     guard hits[i - 1].score >= hits[i].score else {
-      raise @moonrag.Malformed(at=i, why="scores not sorted descending")
+      raise @moonrag.Refused::Malformed(
+        at=i,
+        why="scores not sorted descending",
+      )
     }
   }
   // Metadata filter checks: Equal, Contains, Prefix, combinators.
@@ -45,7 +48,7 @@ pub async fn run_vector_store_suite(
   let f_combo = f_eq & f_contains
   let filtered = store.search(qvecs[0][:], limit=10, filter=f_combo)
   guard filtered.length() == 1 && filtered[0].document.id == Some("c3") else {
-    raise @moonrag.Malformed(at=0, why="combo filter mismatch")
+    raise @moonrag.Refused::Malformed(at=0, why="combo filter mismatch")
   }
   let _ = f_prefix
   // Safe delete of existing and non-existing IDs.
@@ -53,7 +56,7 @@ pub async fn run_vector_store_suite(
   let after = store.search(qvecs[0][:], limit=10)
   for h in after {
     guard h.document.id != Some("c1") else {
-      raise @moonrag.Malformed(at=0, why="deleted id still returned")
+      raise @moonrag.Refused::Malformed(at=0, why="deleted id still returned")
     }
   }
 }
@@ -64,12 +67,12 @@ pub async fn run_vector_store_suite(
 pub fn run_splitter_suite(splitter : &@moonrag.Splitter) -> Unit raise {
   let empty = splitter.split(@moonrag.Document::new(""))
   guard empty.is_empty() else {
-    raise @moonrag.Malformed(at=0, why="empty doc produced chunks")
+    raise @moonrag.Refused::Malformed(at=0, why="empty doc produced chunks")
   }
   let chunks = splitter.split(
     @moonrag.Document::new("Alpha paragraph.\n\nBeta paragraph.\n\nGamma."),
   )
   guard !chunks.is_empty() else {
-    raise @moonrag.Empty(what="splitter produced no chunks")
+    raise @moonrag.Refused::Empty(what="splitter produced no chunks")
   }
 }

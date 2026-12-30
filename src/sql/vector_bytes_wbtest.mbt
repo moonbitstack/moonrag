@@ -23,7 +23,7 @@ test "a blob that is not a whole number of doubles is refused" {
     let _ = decode_vector(b"\x00\x00\x00")
     "accepted"
   } catch {
-    @moonrag.Malformed(..) => "refused"
+    @moonrag.Refused::Malformed(..) => "refused"
     _ => "other"
   }
   assert_eq(outcome, "refused")

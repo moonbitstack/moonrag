@@ -3,7 +3,7 @@ package "moonbitstack/moonqdrant"
 
 import {
   "moonbitstack/moonfetch",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
 }
 
 // Values
@@ -14,19 +14,19 @@ import {
 pub struct QdrantStore {
   base : String
   collection : String
-  embedder : &@moonrag.Embedder
+  embedder : &@spec.Embedder
   dimension : Int32
   transport : &@moonfetch.HttpTransport
   mut counter : Int32
 }
-pub async fn QdrantStore::add(Self, Array[@moonrag.Document]) -> Array[String]
+pub async fn QdrantStore::add(Self, Array[@spec.Document]) -> Array[String]
 pub async fn QdrantStore::clear(Self) -> Unit
 pub async fn QdrantStore::create(Self) -> Unit
 pub async fn QdrantStore::delete(Self, ArrayView[String]) -> Unit
 pub async fn QdrantStore::len(Self) -> Int64
-pub fn QdrantStore::new(String, &@moonrag.Embedder, dimension~ : Int32, collection? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
-pub async fn QdrantStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
-pub impl @moonrag.VectorStore for QdrantStore
+pub fn QdrantStore::new(String, &@spec.Embedder, dimension~ : Int32, collection? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
+pub async fn QdrantStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @spec.Filter) -> Array[@spec.Scored]
+pub impl @spec.VectorStore for QdrantStore
 
 // Type aliases
 

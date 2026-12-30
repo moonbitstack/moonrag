@@ -1,0 +1,15 @@
+// Core contracts, documents, embedders, filters, stores, retrievers, and knobs.
+
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonvec/dist",
+  "moonbitstack/moonvec/index" @vec_index,
+  "moonbitstack/moonward",
+}
+
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/json",
+} for "wbtest"

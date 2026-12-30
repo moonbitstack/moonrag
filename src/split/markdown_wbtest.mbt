@@ -156,7 +156,7 @@ test "levels are checked: range, uniqueness and a blank key" {
     let _ = MarkdownHeading::new(7, "h7")
     "accepted"
   } catch {
-    @moonrag.Exceeded(..) => "refused"
+    @moonrag.Refused::Exceeded(..) => "refused"
     _ => "other"
   }
   assert_eq(levels, "refused")
@@ -164,7 +164,7 @@ test "levels are checked: range, uniqueness and a blank key" {
     let _ = MarkdownHeading::new(1, "")
     "accepted"
   } catch {
-    @moonrag.Empty(..) => "refused"
+    @moonrag.Refused::Empty(..) => "refused"
     _ => "other"
   }
   assert_eq(blank, "refused")
@@ -175,7 +175,7 @@ test "levels are checked: range, uniqueness and a blank key" {
     ])
     "accepted"
   } catch {
-    @moonrag.Exceeded(..) => "refused"
+    @moonrag.Refused::Exceeded(..) => "refused"
     _ => "other"
   }
   assert_eq(duplicate, "refused")

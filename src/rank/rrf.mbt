@@ -36,14 +36,14 @@ pub fn rrf(
 
 ///|
 /// Min-max normalized convex weighted fusion across `lists`.
-/// Raises `@moonrag.Mismatch` when `lists.length() != weights.length()`.
+/// Raises `@moonrag.Refused::Mismatch` when `lists.length() != weights.length()`.
 pub fn weighted_fuse(
   lists : ArrayView[Array[@moonrag.Scored]],
   weights : ArrayView[Double],
   limit~ : Int32 = 5,
 ) -> Array[@moonrag.Scored] raise {
   guard lists.length() == weights.length() else {
-    raise @moonrag.Mismatch(got=weights.length(), want=lists.length())
+    raise @moonrag.Refused::Mismatch(got=weights.length(), want=lists.length())
   }
   if limit <= 0 || lists.is_empty() {
     return []

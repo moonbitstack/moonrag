@@ -4,7 +4,7 @@ package "moonbitstack/moonrag/split"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
-  "moonbitstack/moonrag",
+  "moonbitstack/moonrag/spec",
   "moonbitstack/moontoken",
   "moonbitstack/moonucd/normalize",
 }
@@ -26,21 +26,21 @@ pub fn split_semantic(ArrayView[String], ArrayView[Array[Double]], threshold? : 
 
 // Types and methods
 pub struct ContextualSplitter {
-  base : &@moonrag.Splitter
+  base : &@spec.Splitter
   gen : &ContextGen
   separator : String
 }
-pub fn ContextualSplitter::new(&@moonrag.Splitter, &ContextGen, separator? : String) -> Self
-pub async fn ContextualSplitter::split_async(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub fn ContextualSplitter::new(&@spec.Splitter, &ContextGen, separator? : String) -> Self
+pub async fn ContextualSplitter::split_async(Self, @spec.Document) -> Array[@spec.Document]
 
 pub struct HtmlSplitter {
   chunk_size : Int32
   inner : RecursiveSplitter
 }
 pub fn HtmlSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, strip_whitespace? : Bool) -> Self raise
-pub fn HtmlSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
-pub fn HtmlSplitter::split_html(Self, String, meta? : Map[String, @json.Json]) -> Array[@moonrag.Document]
-pub impl @moonrag.Splitter for HtmlSplitter
+pub fn HtmlSplitter::split(Self, @spec.Document) -> Array[@spec.Document]
+pub fn HtmlSplitter::split_html(Self, String, meta? : Map[String, @json.Json]) -> Array[@spec.Document]
+pub impl @spec.Splitter for HtmlSplitter
 
 pub(all) enum KeepSeparator {
   Drop
@@ -67,16 +67,16 @@ pub struct MarkdownSplitter {
   fallback : RecursiveSplitter
 }
 pub fn MarkdownSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, headings? : Array[MarkdownHeading], strip_headers? : Bool) -> Self raise
-pub fn MarkdownSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
-pub fn MarkdownSplitter::split_markdown(Self, String, meta? : Map[String, @json.Json]) -> Array[@moonrag.Document]
+pub fn MarkdownSplitter::split(Self, @spec.Document) -> Array[@spec.Document]
+pub fn MarkdownSplitter::split_markdown(Self, String, meta? : Map[String, @json.Json]) -> Array[@spec.Document]
 pub fn MarkdownSplitter::split_text(Self, String) -> Array[String]
-pub impl @moonrag.Splitter for MarkdownSplitter
+pub impl @spec.Splitter for MarkdownSplitter
 
 pub struct PropositionSplitter {
   gen : &ContextGen
 }
 pub fn PropositionSplitter::new(&ContextGen) -> Self
-pub async fn PropositionSplitter::split_async(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub async fn PropositionSplitter::split_async(Self, @spec.Document) -> Array[@spec.Document]
 
 pub struct RecursiveSplitter {
   chunk_size : Int32
@@ -88,10 +88,10 @@ pub struct RecursiveSplitter {
   measure : (StringView) -> Int32
 }
 pub fn RecursiveSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, separators? : Array[String], keep_separator? : KeepSeparator, strip_whitespace? : Bool, add_start_index? : Bool, measure? : (StringView) -> Int32) -> Self raise
-pub fn RecursiveSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub fn RecursiveSplitter::split(Self, @spec.Document) -> Array[@spec.Document]
 pub fn RecursiveSplitter::split_text(Self, String) -> Array[String]
 pub fn RecursiveSplitter::split_with_offsets(Self, String) -> Array[(String, Int32)]
-pub impl @moonrag.Splitter for RecursiveSplitter
+pub impl @spec.Splitter for RecursiveSplitter
 
 #derive(Eq, @debug.Debug)
 pub(all) enum SemanticBreakpoint {
@@ -102,12 +102,12 @@ pub(all) enum SemanticBreakpoint {
 }
 
 pub struct SemanticSplitter {
-  embedder : &@moonrag.Embedder
+  embedder : &@spec.Embedder
   breakpoint : SemanticBreakpoint
 }
-pub fn SemanticSplitter::new(&@moonrag.Embedder, breakpoint? : SemanticBreakpoint) -> Self
-pub async fn SemanticSplitter::split_async(Self, @moonrag.Document) -> Array[@moonrag.Document]
-pub fn SemanticSplitter::split_with_vectors(Self, @moonrag.Document, ArrayView[String], ArrayView[Array[Double]]) -> Array[@moonrag.Document]
+pub fn SemanticSplitter::new(&@spec.Embedder, breakpoint? : SemanticBreakpoint) -> Self
+pub async fn SemanticSplitter::split_async(Self, @spec.Document) -> Array[@spec.Document]
+pub fn SemanticSplitter::split_with_vectors(Self, @spec.Document, ArrayView[String], ArrayView[Array[Double]]) -> Array[@spec.Document]
 
 pub struct TokenSplitter {
   chunk_size : Int32
@@ -118,9 +118,9 @@ pub struct TokenSplitter {
 }
 pub fn TokenSplitter::from_tokenizer(@moontoken.Tokenizer, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -> Self raise
 pub fn TokenSplitter::new((StringView) -> Int32, chunk_size? : Int32, chunk_overlap? : Int32, separator? : String, strip_whitespace? : Bool) -> Self raise
-pub fn TokenSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub fn TokenSplitter::split(Self, @spec.Document) -> Array[@spec.Document]
 pub fn TokenSplitter::split_text(Self, String) -> Array[String]
-pub impl @moonrag.Splitter for TokenSplitter
+pub impl @spec.Splitter for TokenSplitter
 
 pub struct UnicodeSplitter {
   chunk_size : Int32
@@ -132,10 +132,10 @@ pub struct UnicodeSplitter {
   measure : (StringView) -> Int32
 }
 pub fn UnicodeSplitter::new(chunk_size? : Int32, chunk_overlap? : Int32, unit? : UnicodeUnit, normalize_form? : @normalize.Form?, strip_whitespace? : Bool, add_start_index? : Bool, measure? : (StringView) -> Int32) -> Self raise
-pub fn UnicodeSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub fn UnicodeSplitter::split(Self, @spec.Document) -> Array[@spec.Document]
 pub fn UnicodeSplitter::split_text(Self, String) -> Array[String]
 pub fn UnicodeSplitter::split_with_offsets(Self, String) -> Array[(String, Int32)]
-pub impl @moonrag.Splitter for UnicodeSplitter
+pub impl @spec.Splitter for UnicodeSplitter
 
 #derive(Eq, @debug.Debug)
 pub(all) enum UnicodeUnit {

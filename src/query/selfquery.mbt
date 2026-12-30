@@ -260,7 +260,9 @@ pub impl @moonrag.Retriever for SelfQueryRetriever with fn retrieve(
     parsed.query
   }
   let vecs = self.embedder.embed([effective_query][:])
-  guard vecs.length() == 1 else { raise @moonrag.Empty(what="query embedding") }
+  guard vecs.length() == 1 else {
+    raise @moonrag.Refused::Empty(what="query embedding")
+  }
   match parsed.filter {
     Some(f) => self.store.search(vecs[0][:], limit~, filter=f)
     None => self.store.search(vecs[0][:], limit~)

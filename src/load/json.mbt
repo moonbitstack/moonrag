@@ -82,7 +82,7 @@ fn malformed_of(refused : @moonjson.Refused) -> @moonrag.Refused {
     Some(position) => position.at
     None => 0
   }
-  @moonrag.Malformed(at~, why=refused.message())
+  @moonrag.Refused::Malformed(at~, why=refused.message())
 }
 
 ///|
