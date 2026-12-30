@@ -2,15 +2,30 @@
 package "moonbitstack/moonrag/sql"
 
 import {
-  "moonbitstack/moondb",
+  "moonbitstack/moondb/spec",
   "moonbitstack/moonrag",
 }
 
 // Values
+pub fn from_vector_value(FixedArray[Float]) -> Array[Double]
+
+pub fn pg_hybrid_rrf_sql(String, String, String, String, String, String, String) -> String
+
+pub fn pgvector_index_sql(String, kind? : PgIndexKind) -> String
+
+pub fn pgvector_search_sql(String, String, String, String) -> String
+
+pub fn to_vector_value(ArrayView[Double]) -> @spec.Value
 
 // Errors
 
 // Types and methods
+#derive(Eq)
+pub(all) enum PgIndexKind {
+  Hnsw(m~ : Int32, ef_construction~ : Int32)
+  IvfFlat(lists~ : Int32)
+}
+
 pub struct SqlVectorStore[T] {
   driver : T
   embedder : &@moonrag.Embedder
@@ -18,15 +33,16 @@ pub struct SqlVectorStore[T] {
   table : String
   mut counter : Int32
 }
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::add(Self[T], Array[@moonrag.Document]) -> Array[String]
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::clear(Self[T]) -> Unit
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::create(Self[T]) -> Unit
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::delete(Self[T], ArrayView[String]) -> Unit
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::get(Self[T], String) -> @moonrag.Document?
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::len(Self[T]) -> Int64
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::add(Self[T], Array[@moonrag.Document]) -> Array[String]
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::clear(Self[T]) -> Unit
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::create(Self[T], pg_index? : PgIndexKind) -> Unit
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::delete(Self[T], ArrayView[String]) -> Unit
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::get(Self[T], String) -> @moonrag.Document?
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::hybrid_search(Self[T], ArrayView[Double], String, limit? : Int32, fetch_limit? : Int32, rrf_k? : Double, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::len(Self[T]) -> Int64
 pub fn[T] SqlVectorStore::new(T, &@moonrag.Embedder, dimension~ : Int32, table? : String) -> Self[T] raise
-pub async fn[T : @moondb.AsyncDriver] SqlVectorStore::search(Self[T], ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
-pub impl[T : @moondb.AsyncDriver] @moonrag.VectorStore for SqlVectorStore[T]
+pub async fn[T : @spec.AsyncDriver] SqlVectorStore::search(Self[T], ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
+pub impl[T : @spec.AsyncDriver] @moonrag.VectorStore for SqlVectorStore[T]
 
 // Type aliases
 

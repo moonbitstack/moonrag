@@ -151,3 +151,59 @@ pub fn GraphRag::hybrid_retrieve(
   }
   @moonrag.rank(all, limit)
 }
+
+///|
+/// Dependency-inversion bridge registering `@moonvec/index.Hnsw` as a
+/// `L2 @moonpgq.ExternalIndex` without introducing upward dependencies in `moonpgq`.
+pub struct HnswGraphIndex {
+  index : @vec_index.Hnsw
+  ids : Array[@moonpgq.Value]
+}
+
+///|
+pub fn HnswGraphIndex::new(
+  m~ : Int32 = 16,
+  ef_construction~ : Int32 = 64,
+  ef_search~ : Int32 = 32,
+) -> HnswGraphIndex {
+  {
+    index: @vec_index.Hnsw::new(metric=Cos, m~, ef_construction~, ef_search~),
+    ids: [],
+  }
+}
+
+///|
+/// Insert a vertex identifier paired with its embedding vector.
+pub fn HnswGraphIndex::add(
+  self : HnswGraphIndex,
+  vertex_id : @moonpgq.Value,
+  vector : Array[Double],
+) -> Int32 {
+  let slot = self.index.add(vector)
+  if slot >= self.ids.length() {
+    self.ids.push(vertex_id)
+  } else {
+    self.ids[slot] = vertex_id
+  }
+  slot
+}
+
+///|
+pub impl @moonpgq.ExternalIndex for HnswGraphIndex with fn search(
+  self,
+  _label,
+  query,
+  limit,
+) {
+  let raw = self.index.search(query[:], limit)
+  let out : Array[(@moonpgq.Value, Double)] = []
+  for pair in raw {
+    if pair.0 >= 0 && pair.0 < self.ids.length() {
+      out.push((self.ids[pair.0], 1.0 - pair.1))
+    }
+  }
+  out
+}
+
+///|
+pub extend HnswGraphIndex with @moonpgq.ExternalIndex::{search}

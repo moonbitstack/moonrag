@@ -19,19 +19,8 @@ pub fn dot_product(
 ///|
 /// The Euclidean norm of a vector.
 pub fn magnitude(vector : ArrayView[Double]) -> Double {
-  let mut sum = 0.0
-  let mut compensation = 0.0
-  for value in vector {
-    let term = value * value
-    let total = sum + term
-    if total.abs() >= term.abs() {
-      compensation = compensation + (sum - total + term)
-    } else {
-      compensation = compensation + (term - total + sum)
-    }
-    sum = total
-  }
-  (sum + compensation).sqrt()
+  let zero = Array::make(vector.length(), 0.0)
+  @dist.l2(vector, zero[:])
 }
 
 ///|

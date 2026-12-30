@@ -4,6 +4,8 @@ package "moonbitstack/moonrag"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonward",
 }
 
 // Values
@@ -37,10 +39,14 @@ pub(all) suberror Refused {
   Unsupported(what~ : String)
 }
 pub fn Refused::equal(Self, Self) -> Bool
+pub fn Refused::error_class(Self) -> @moonward.ErrorClass
 pub fn Refused::not_equal(Self, Self) -> Bool
 pub fn Refused::to_repr(Self) -> @debug.Repr
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
+type BackendIndex
+
 pub struct Bm25Index {
   docs : Array[Document]
   tfs : Array[Map[String, Int32]]
@@ -87,14 +93,34 @@ pub(all) enum Filter {
   OneOf(String, Array[@json.Json])
   Exists(String)
   Compare(String, Order, Double)
+  Contains(String, @json.Json)
+  Prefix(String, String)
   All(Array[Filter])
   Any(Array[Filter])
   Not(Filter)
 }
 pub fn Filter::equal(Self, Self) -> Bool
+pub fn Filter::land(Self, Self) -> Self
+pub fn Filter::lor(Self, Self) -> Self
 pub fn Filter::matches(Self, Document) -> Bool
+pub fn Filter::not(Self) -> Self
 pub fn Filter::not_equal(Self, Self) -> Bool
 pub fn Filter::to_repr(Self) -> @debug.Repr
+pub impl BitAnd for Filter
+pub impl BitOr for Filter
+
+#derive(Eq, @debug.Debug)
+pub(all) struct GraphRagConfig {
+  hops : Int32
+  decay : Double
+  limit : Int32
+  resolution : Double
+  max_levels : Int32
+}
+pub fn GraphRagConfig::preset() -> Self
+#callsite(autofill(loc))
+pub fn GraphRagConfig::resolve(config? : Self, hops? : Int32, decay? : Double, limit? : Int32, resolution? : Double, max_levels? : Int32, wins? : @moonknob.Wins, loc~ : SourceLoc) -> Self
+pub impl @moonknob.Mergeable for GraphRagConfig
 
 #derive(@debug.Debug)
 pub struct HashingEmbedder {
@@ -107,20 +133,34 @@ pub impl Embedder for HashingEmbedder
 
 pub struct InMemoryVectorStore {
   embedder : &Embedder
+  kind : IndexKind
   mut entries : Array[(String, Document, Array[Double])]
+  slot_of : Map[String, Int32]
+  entry_of_slot : Map[Int32, Int32]
+  mut index : BackendIndex
   mut counter : Int32
 }
 pub async fn InMemoryVectorStore::add(Self, Array[Document]) -> Array[String]
 pub fn InMemoryVectorStore::add_vectors(Self, Array[Document], ArrayView[Array[Double]]) -> Array[String] raise
 pub fn InMemoryVectorStore::clear(Self) -> Unit
 pub async fn InMemoryVectorStore::delete(Self, ArrayView[String]) -> Unit
+pub fn InMemoryVectorStore::encode_index(Self) -> Bytes
 pub fn InMemoryVectorStore::get(Self, String) -> Document?
 pub fn InMemoryVectorStore::ids(Self) -> Array[String]
 pub fn InMemoryVectorStore::len(Self) -> Int32
+pub fn InMemoryVectorStore::load_hnsw(Self, Bytes) -> Bool
 pub fn InMemoryVectorStore::new(&Embedder) -> Self
 pub async fn InMemoryVectorStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : Filter) -> Array[Scored]
 pub fn InMemoryVectorStore::vector_of(Self, String) -> Array[Double]?
+pub fn InMemoryVectorStore::with_index(&Embedder, kind? : IndexKind) -> Self
 pub impl VectorStore for InMemoryVectorStore
+
+#derive(Eq, @debug.Debug)
+pub(all) enum IndexKind {
+  Flat
+  Hnsw(m~ : Int32, ef_construction~ : Int32, ef_search~ : Int32)
+  IvfPq
+}
 
 pub struct MmrRetriever {
   embedder : &Embedder
@@ -166,6 +206,18 @@ pub fn Scored::to_repr(Self) -> @debug.Repr
 pub impl @json.FromJson for Scored
 pub impl @json.ToJson for Scored
 
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchConfig {
+  limit : Int32
+  fetch_limit : Int32
+  rrf_k : Double
+  lambda : Double
+}
+pub fn SearchConfig::preset() -> Self
+#callsite(autofill(loc))
+pub fn SearchConfig::resolve(config? : Self, limit? : Int32, fetch_limit? : Int32, rrf_k? : Double, lambda? : Double, wins? : @moonknob.Wins, loc~ : SourceLoc) -> Self
+pub impl @moonknob.Mergeable for SearchConfig
+
 pub(all) struct SelfQuery {
   query : String
   filter : Filter?
@@ -180,6 +232,17 @@ pub fn SimilarityRetriever::new(&Embedder, &VectorStore, filter? : Filter) -> Se
 pub async fn SimilarityRetriever::retrieve(Self, String, limit~ : Int32) -> Array[Scored]
 pub impl Retriever for SimilarityRetriever
 
+#derive(Eq, @debug.Debug)
+pub(all) struct SplitConfig {
+  chunk_size : Int32
+  chunk_overlap : Int32
+  keep_separator : Bool
+}
+pub fn SplitConfig::preset() -> Self
+#callsite(autofill(loc))
+pub fn SplitConfig::resolve(config? : Self, chunk_size? : Int32, chunk_overlap? : Int32, keep_separator? : Bool, wins? : @moonknob.Wins, loc~ : SourceLoc) -> Self
+pub impl @moonknob.Mergeable for SplitConfig
+
 // Type aliases
 
 // Traits
@@ -189,6 +252,10 @@ pub(open) trait Embedder {
 
 pub(open) trait Loader {
   async fn load(Self) -> Array[Document]
+}
+
+pub(open) trait MultiVectorEmbedder {
+  async fn embed_tokens(Self, ArrayView[String]) -> Array[Array[Array[Double]]]
 }
 
 pub(open) trait Retriever {

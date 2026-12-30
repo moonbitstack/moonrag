@@ -2,7 +2,9 @@
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
   "moonbitstack/moonrag",
+  "moonbitstack/moonschema",
 }
 
 import {

@@ -2,18 +2,45 @@
 package "moonbitstack/moonrag/graph"
 
 import {
+  "moonbitstack/moongraph",
   "moonbitstack/moonpgq",
   "moonbitstack/moonpgq/cypher",
   "moonbitstack/moonpgq/memory",
   "moonbitstack/moonrag",
+  "moonbitstack/moonvec/index",
 }
 
 // Values
+pub fn compute_modularity(@moongraph.Graph[String, Double], ArrayView[Int32], resolution? : Double) -> Double
+
+pub fn detect_communities(@moongraph.Graph[String, Double], resolution? : Double, max_levels? : Int32, max_passes? : Int32) -> Array[CommunityLevel]
+
 pub fn in_memory_store() -> @memory.Store
 
 // Errors
 
 // Types and methods
+pub(all) struct CommunityLevel {
+  level : Int32
+  assignment : Array[Int32]
+  communities : Array[Array[Int32]]
+  modularity : Double
+}
+
+pub(all) struct CommunitySummary {
+  level : Int32
+  community_id : Int32
+  entity_ids : Array[String]
+  document : @moonrag.Document
+}
+
+#derive(Eq)
+pub(all) enum GraphQueryMode {
+  Local
+  Global
+  Hybrid
+}
+
 pub struct GraphRag {
   graph : &@moonpgq.Graph
   docs : Map[String, @moonrag.Document]
@@ -24,6 +51,30 @@ pub fn GraphRag::new(&@moonpgq.Graph) -> Self
 pub fn GraphRag::query_cypher(Self, StringView, parameters? : Array[(String, @moonpgq.Value)]) -> @cypher.Table raise @moonpgq.Refused
 pub fn GraphRag::register_doc(Self, String, @moonrag.Document) -> Unit
 
+pub struct HnswGraphIndex {
+  index : @index.Hnsw
+  ids : Array[@moonpgq.Value]
+}
+pub fn HnswGraphIndex::add(Self, @moonpgq.Value, Array[Double]) -> Int32
+pub fn HnswGraphIndex::new(m? : Int32, ef_construction? : Int32, ef_search? : Int32) -> Self
+pub fn HnswGraphIndex::search(Self, String, Array[Double], Int32) -> Array[(@moonpgq.Value, Double)]
+pub impl @moonpgq.ExternalIndex for HnswGraphIndex
+
+pub struct LightGraphRag {
+  base : GraphRag
+  summaries : Array[CommunitySummary]
+  node_ids : Array[String]
+  levels : Array[CommunityLevel]
+}
+pub async fn LightGraphRag::build_communities(Self, &CommunitySummarizer, resolution? : Double, max_levels? : Int32) -> Int32
+pub fn LightGraphRag::community_count(Self) -> Int32
+pub fn LightGraphRag::new(&@moonpgq.Graph) -> Self
+pub fn LightGraphRag::register_doc(Self, String, @moonrag.Document) -> Unit
+pub fn LightGraphRag::retrieve(Self, String, ArrayView[@moonrag.Scored], mode? : GraphQueryMode, hops? : Int32, decay? : Double, limit? : Int32) -> Array[@moonrag.Scored]
+
 // Type aliases
 
 // Traits
+pub(open) trait CommunitySummarizer {
+  async fn summarize(Self, Int32, ArrayView[String], ArrayView[String]) -> String
+}

@@ -3,7 +3,6 @@
 import {
   "moonbitstack/moonrag",
   "moonbitstack/moonrag/load",
-  "moonbitstack/moonglob",
   "moonbitlang/async/fs",
 }
 

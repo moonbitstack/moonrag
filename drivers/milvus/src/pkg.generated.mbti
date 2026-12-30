@@ -6,6 +6,7 @@ import {
 }
 
 // Values
+pub fn filter_expr(@moonrag.Filter) -> String
 
 // Errors
 

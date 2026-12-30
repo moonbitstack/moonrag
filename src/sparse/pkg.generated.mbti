@@ -10,6 +10,8 @@ import {
 // Errors
 
 // Types and methods
+type Posting
+
 type SparseIndex
 pub fn SparseIndex::add(Self, @moonrag.Document) -> Unit
 pub fn SparseIndex::length(Self) -> Int32
@@ -18,6 +20,27 @@ pub fn SparseIndex::remove(Self, String) -> Bool
 pub async fn SparseIndex::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
 pub fn SparseIndex::search(Self, StringView, limit? : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
 pub impl @moonrag.Retriever for SparseIndex
+
+pub struct SpladeIndex {
+  docs : Array[@moonrag.Document]
+  vectors : Array[SpladeVector]
+  deleted : Array[Bool]
+  id_to_idx : Map[String, Int32]
+  postings : Map[Int32, Array[Posting]]
+  max_weights : Map[Int32, Double]
+}
+pub fn SpladeIndex::add(Self, @moonrag.Document, SpladeVector) -> Unit
+pub fn SpladeIndex::len(Self) -> Int32
+pub fn SpladeIndex::new() -> Self
+pub fn SpladeIndex::remove(Self, String) -> Bool
+pub fn SpladeIndex::search_exact(Self, SpladeVector, limit? : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
+pub fn SpladeIndex::search_wand(Self, SpladeVector, limit? : Int32, filter? : @moonrag.Filter) -> (Array[@moonrag.Scored], Int32)
+
+pub(all) struct SpladeVector {
+  entries : Array[(Int32, Float)]
+}
+pub fn SpladeVector::dot(Self, Self) -> Double
+pub fn SpladeVector::new(Array[(Int32, Float)]) -> Self
 
 // Type aliases
 

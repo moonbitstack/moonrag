@@ -4,6 +4,7 @@
 import {
   "moonbitstack/moonrag",
   "moonbitstack/moonmd",
+  "moonbitstack/moonmd/ast" @md_ast,
   "moonbitstack/moonxml",
   "moonbitstack/moonxml/html",
   "moonbitstack/moontoken",
@@ -15,3 +16,7 @@ import {
 import {
   "moonbitlang/core/json",
 } for "wbtest"
+
+import {
+  "moonbitlang/async",
+} for "test"

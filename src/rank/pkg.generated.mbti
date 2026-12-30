@@ -2,11 +2,15 @@
 package "moonbitstack/moonrag/rank"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonrag",
+  "moonbitstack/moonvec",
 }
 
 // Values
 pub fn max_sim(ArrayView[Array[Double]], ArrayView[Array[Double]]) -> Double raise
+
+pub fn max_sim_quantized(ArrayView[Array[Double]], ColbertMatrix) -> Double raise
 
 pub fn mmr_rerank(ArrayView[Double], ArrayView[@moonrag.Candidate], limit~ : Int32, lambda? : Double) -> Array[@moonrag.Scored] raise
 
@@ -17,9 +21,27 @@ pub fn weighted_fuse(ArrayView[Array[@moonrag.Scored]], ArrayView[Double], limit
 // Errors
 
 // Types and methods
+#derive(@debug.Debug)
+pub(all) struct ColbertMatrix {
+  rows : Int32
+  cols : Int32
+  scale : Double
+  data : Array[Int32]
+}
+pub fn ColbertMatrix::quantize(ArrayView[Array[Double]]) -> Self raise
+pub fn ColbertMatrix::to_ndarray(Self) -> @moonvec.NDArray raise @moonvec.Refused
+
+pub struct ColbertReranker {
+  embedder : &@moonrag.MultiVectorEmbedder
+}
+pub fn ColbertReranker::new(&@moonrag.MultiVectorEmbedder) -> Self
+pub async fn ColbertReranker::rerank(Self, String, ArrayView[@moonrag.Scored], limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl Reranker for ColbertReranker
+
 type ColbertScorer
 pub fn ColbertScorer::new() -> Self
 pub fn ColbertScorer::register(Self, String, Array[Array[Double]]) -> Unit
+pub fn ColbertScorer::register_quantized(Self, String, ArrayView[Array[Double]]) -> Unit raise
 pub fn ColbertScorer::rerank_docs(Self, ArrayView[Array[Double]], ArrayView[@moonrag.Scored], limit? : Int32) -> Array[@moonrag.Scored] raise
 
 type FnReranker

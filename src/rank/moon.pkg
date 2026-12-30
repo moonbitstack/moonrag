@@ -2,6 +2,7 @@
 
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonvec",
   "moonbitstack/moonvec/dist",
 }
 

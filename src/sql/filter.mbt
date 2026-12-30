@@ -1,38 +1,31 @@
-// Metadata filters as SQL. Only PostgreSQL needs this: pgvector's `LIMIT` runs on the server, so the
-// filter has to run there too or a narrow filter over a wide table would come back short. SQLite has
-// no distance operator, its rows travel whole anyway, and its filter is `Filter::matches` — one
-// definition of a match, applied where the data is or after it arrives.
+// Metadata filters as parameterized SQL over `@moondb.DialectSpec`.
 
 ///|
-/// A statement under construction: the values bound so far and the dialect spelling their
-/// placeholders.
+/// A statement under construction: the values bound so far and the dialect spec spelling placeholders.
 priv struct Binder {
-  dialect : @moondb.Dialect
+  spec : @moondb.DialectSpec
   values : Array[@moondb.Value]
 }
 
 ///|
-fn Binder::new(dialect : @moondb.Dialect) -> Binder {
-  { dialect, values: [], }
+fn Binder::new(spec : @moondb.DialectSpec) -> Binder {
+  { spec, values: [], }
 }
 
 ///|
 /// Bind `value`, returning the placeholder that refers to it.
 fn Binder::bind(self : Binder, value : @moondb.Value) -> String {
   self.values.push(value)
-  self.dialect.placeholder(self.values.length())
+  self.spec.placeholder(self.values.length())
 }
 
 ///|
-/// The metadata column. Quoted, because the table is quoted and a dialog either quotes both or
-/// neither.
 fn meta_column() -> String {
   "\"meta\""
 }
 
 ///|
-/// `filter` as a `WHERE` clause body, binding every value it needs into `binder`. An empty `All`
-/// matches everything and an empty `Any` nothing, which is what the tree means in memory.
+/// `filter` as a `WHERE` clause body, binding every value into `binder`.
 fn filter_sql(filter : @moonrag.Filter, binder : Binder) -> String raise {
   match filter {
     @moonrag.Filter::Equal(key, want) => {
@@ -65,8 +58,6 @@ fn filter_sql(filter : @moonrag.Filter, binder : Binder) -> String raise {
         @moonrag.Order::AtLeast => ">="
         @moonrag.Order::Greater => ">"
       }
-      // A key holding a string must not match a numeric comparison, and casting it would raise
-      // instead of returning false: the type check comes first.
       "(jsonb_typeof(" +
       meta_column() +
       " -> " +
@@ -81,6 +72,69 @@ fn filter_sql(filter : @moonrag.Filter, binder : Binder) -> String raise {
       value +
       ")"
     }
+    @moonrag.Filter::Contains(key, want) => {
+      let at = binder.bind(@moondb.Value::Text(key))
+      match want {
+        @json.Json::String(sub) => {
+          let sub_p = binder.bind(@moondb.Value::Text("%" + sub + "%"))
+          let arr_p = binder.bind(
+            @moondb.Value::Json(@moonjson.dumps(@json.Json::array([want]))),
+          )
+          "((jsonb_typeof(" +
+          meta_column() +
+          " -> " +
+          at +
+          ") = 'string' AND (" +
+          meta_column() +
+          " ->> " +
+          at +
+          ") LIKE " +
+          sub_p +
+          ") OR (jsonb_typeof(" +
+          meta_column() +
+          " -> " +
+          at +
+          ") = 'array' AND (" +
+          meta_column() +
+          " -> " +
+          at +
+          ") @> " +
+          arr_p +
+          "::jsonb))"
+        }
+        _ => {
+          let arr_p = binder.bind(
+            @moondb.Value::Json(@moonjson.dumps(@json.Json::array([want]))),
+          )
+          "(jsonb_typeof(" +
+          meta_column() +
+          " -> " +
+          at +
+          ") = 'array' AND (" +
+          meta_column() +
+          " -> " +
+          at +
+          ") @> " +
+          arr_p +
+          "::jsonb)"
+        }
+      }
+    }
+    @moonrag.Filter::Prefix(key, prefix) => {
+      let at = binder.bind(@moondb.Value::Text(key))
+      let pat = binder.bind(@moondb.Value::Text(prefix + "%"))
+      "(jsonb_typeof(" +
+      meta_column() +
+      " -> " +
+      at +
+      ") = 'string' AND (" +
+      meta_column() +
+      " ->> " +
+      at +
+      ") LIKE " +
+      pat +
+      ")"
+    }
     @moonrag.Filter::All(filters) =>
       join_filters(filters, " AND ", "TRUE", binder)
     @moonrag.Filter::Any(filters) =>
@@ -90,7 +144,6 @@ fn filter_sql(filter : @moonrag.Filter, binder : Binder) -> String raise {
 }
 
 ///|
-/// `filters` joined by `operator`, or `empty` when there are none.
 fn join_filters(
   filters : Array[@moonrag.Filter],
   operator : String,

@@ -180,7 +180,7 @@ pub async fn ChromaStore::create(self : ChromaStore) -> Unit {
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="chroma create: " + code.to_string())
   }
-  let id = match @moonjson.loads(text[:], @moonjson.strict) {
+  let id = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) =>
       match fields.get("id") {
         Some(@json.Json::String(s)) => s
@@ -226,7 +226,7 @@ async fn ChromaStore::all_ids(self : ChromaStore) -> Array[String] {
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="chroma get: " + code.to_string())
   }
-  match @moonjson.loads(text[:], @moonjson.strict) {
+  match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) => strings_of(fields.get("ids"))
     _ => []
   }
@@ -239,7 +239,7 @@ pub async fn ChromaStore::len(self : ChromaStore) -> Int64 {
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="chroma count: " + code.to_string())
   }
-  match @moonjson.loads(text[:], @moonjson.strict) {
+  match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Number(n, ..) => n.to_int64()
     _ => 0L
   }
@@ -346,7 +346,7 @@ pub impl @moonrag.VectorStore for ChromaStore with fn search(
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="chroma get: " + code.to_string())
   }
-  let root = match @moonjson.loads(text[:], @moonjson.strict) {
+  let root = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) => fields
     _ => Map([])
   }

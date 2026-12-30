@@ -152,7 +152,7 @@ fn MarkdownSplitter::sections(
   }
   for block in @moonmd.parse(text).blocks() {
     let level = match block {
-      @moonmd.Heading(heading) => heading.level
+      @md_ast.Heading(heading) => heading.level
       _ => 0
     }
     match (if level > 0 { self.key_of(level) } else { None }) {
@@ -177,7 +177,7 @@ fn MarkdownSplitter::sections(
 /// Whether a block is code, which is never cut.
 fn is_code(block : @moonmd.Block) -> Bool {
   match block {
-    @moonmd.Code(_) => true
+    @md_ast.Code(_) => true
     _ => false
   }
 }

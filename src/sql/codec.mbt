@@ -1,8 +1,4 @@
-// Reading and writing a vector as bytes and as pgvector's text form.
-//
-// SQLite has no vector type, so a vector is a BLOB of little-endian `f64`s — the layout every other
-// database and numpy array uses, and the one that costs nothing to scan. PostgreSQL's pgvector takes
-// its own text form, `[1,2,3]`, which needs no encoding beyond a short write.
+// Reading and writing a vector as bytes, pgvector's text form, and `moondb` Value::Vector.
 
 ///|
 /// `vector` as little-endian `f64` bytes.
@@ -44,4 +40,42 @@ fn vector_literal(vector : ArrayView[Double]) -> String {
     parts.push(value.to_string())
   }
   "[" + parts.join(",") + "]"
+}
+
+///|
+/// Convert a `Double` vector into `@moondb.Value::Vector(FixedArray[Float])`.
+pub fn to_vector_value(vector : ArrayView[Double]) -> @moondb.Value {
+  let arr = FixedArray::makei(vector.length(), fn(i) {
+    Float::from_double(vector[i])
+  })
+  @moondb.Value::Vector(arr)
+}
+
+///|
+/// Convert a `FixedArray[Float]` vector value back into `Array[Double]`.
+pub fn from_vector_value(values : FixedArray[Float]) -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < values.length(); i = i + 1 {
+    out.push(values[i].to_double())
+  }
+  out
+}
+
+///|
+/// Read a vector back out of a `VECTOR_TO_STRING` JSON array result.
+fn decode_vector_string(text : String) -> Array[Double] raise {
+  match stored_json(text, 3) {
+    @json.Json::Array(items) => {
+      let out : Array[Double] = []
+      for item in items {
+        match item {
+          @json.Json::Number(value, ..) => out.push(value)
+          _ =>
+            raise @moonrag.Malformed(at=3, why="vector entry is not a number")
+        }
+      }
+      out
+    }
+    _ => raise @moonrag.Malformed(at=3, why="embedding is not an array")
+  }
 }

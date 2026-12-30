@@ -3,6 +3,12 @@ import {
   "moonbitstack/moonpgq",
   "moonbitstack/moonpgq/memory" @pgq_mem,
   "moonbitstack/moonpgq/cypher",
+  "moonbitstack/moongraph",
+  "moonbitstack/moonvec/index" @vec_index,
   "moonbitlang/core/json",
   "moonbitlang/core/math",
 }
+
+import {
+  "moonbitlang/async",
+} for "test"

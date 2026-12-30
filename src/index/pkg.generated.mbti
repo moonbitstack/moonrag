@@ -27,6 +27,53 @@ pub async fn Indexer::index(Self, Array[@moonrag.Document], cleanup? : Cleanup) 
 pub fn Indexer::len(Self) -> Int32
 pub fn Indexer::new(&@moonrag.VectorStore, source_key? : String) -> Self
 
+pub struct ParentChildRetriever {
+  inner : &@moonrag.Retriever
+  index : @moonrag.ParentChildIndex
+  fetch_limit : Int32
+  merge_threshold : Int32
+}
+pub fn ParentChildRetriever::new(&@moonrag.Retriever, @moonrag.ParentChildIndex, fetch_limit? : Int32, merge_threshold? : Int32) -> Self
+pub async fn ParentChildRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl @moonrag.Retriever for ParentChildRetriever
+
+pub struct RaptorIndex {
+  embedder : &@moonrag.Embedder
+  summarizer : &RaptorSummarizer
+  nodes : Array[RaptorNode]
+  levels : Array[Array[Int32]]
+  cluster_size : Int32
+  max_levels : Int32
+}
+pub async fn RaptorIndex::build(Self, Array[@moonrag.Document]) -> Unit
+pub fn RaptorIndex::height(Self) -> Int32
+pub fn RaptorIndex::new(&@moonrag.Embedder, &RaptorSummarizer, cluster_size? : Int32, max_levels? : Int32) -> Self
+pub fn RaptorIndex::node_count(Self) -> Int32
+pub fn RaptorIndex::search(Self, ArrayView[Double], limit? : Int32, mode? : RaptorMode) -> Array[@moonrag.Scored]
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RaptorMode {
+  CollapsedTree
+  TreeTraversal(beam_width~ : Int32)
+}
+
+#derive(@debug.Debug)
+pub(all) struct RaptorNode {
+  id : String
+  level : Int32
+  document : @moonrag.Document
+  vector : Array[Double]
+  children : Array[Int32]
+}
+
+pub struct RaptorRetriever {
+  index : RaptorIndex
+  mode : RaptorMode
+}
+pub fn RaptorRetriever::new(RaptorIndex, mode? : RaptorMode) -> Self
+pub async fn RaptorRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl @moonrag.Retriever for RaptorRetriever
+
 #derive(Eq, @debug.Debug)
 pub(all) struct Stats {
   mut added : Int32
@@ -38,6 +85,20 @@ pub fn Stats::equal(Self, Self) -> Bool
 pub fn Stats::not_equal(Self, Self) -> Bool
 pub fn Stats::to_repr(Self) -> @debug.Repr
 
+pub struct WindowRetriever {
+  inner : &@moonrag.Retriever
+  sentences_by_doc : Map[String, Array[String]]
+  window : Int32
+  separator : String
+}
+pub fn WindowRetriever::new(&@moonrag.Retriever, window? : Int32, separator? : String) -> Self
+pub fn WindowRetriever::register(Self, String, Array[String]) -> Unit
+pub async fn WindowRetriever::retrieve(Self, String, limit~ : Int32) -> Array[@moonrag.Scored]
+pub impl @moonrag.Retriever for WindowRetriever
+
 // Type aliases
 
 // Traits
+pub(open) trait RaptorSummarizer {
+  async fn summarize(Self, ArrayView[String]) -> String
+}

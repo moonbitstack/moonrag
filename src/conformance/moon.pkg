@@ -2,6 +2,11 @@
 
 import {
   "moonbitstack/moonrag",
+  "moonbitlang/core/json",
+}
+
+import {
+  "moonbitstack/moonrag",
   "moonbitstack/moonrag/split",
   "moonbitlang/async",
 } for "wbtest"

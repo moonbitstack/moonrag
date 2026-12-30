@@ -1,8 +1,5 @@
 // A `VectorStore` held in a Milvus collection, over Milvus's v2 REST API.
-//
-// `dimension` is the width of the vectors, fixed when the collection is created. Milvus is eventually
-// consistent, so `add` and `delete` poll until the change is queryable and every query asks for
-// `Strong`; the standard cases then behave as they do against the other backends.
+// Wire encoding lives in `wire.mbt`; filter compilation lives in `filter.mbt`.
 
 ///|
 pub struct MilvusStore {
@@ -29,64 +26,6 @@ pub fn MilvusStore::new(
 }
 
 ///|
-fn is_identifier(name : String) -> Bool {
-  if name.length() == 0 {
-    return false
-  }
-  for i, char in name {
-    let ok = if i == 0 {
-      char.is_ascii_alphabetic() || char == '_'
-    } else {
-      (char.is_ascii_alphabetic() || char.is_ascii_digit()) || char == '_'
-    }
-    if !ok {
-      return false
-    }
-  }
-  true
-}
-
-///|
-fn json_headers() -> Map[@http.CaseInsensitiveString, String] {
-  Map([(@http.CaseInsensitiveString("Content-Type"), "application/json")])
-}
-
-///|
-async fn call(
-  verb : @http.RequestMethod,
-  url : String,
-  body : String,
-) -> (Int32, String) {
-  let headers = json_headers()
-  let pair = @http.request(url, verb, headers, body)
-  let response : @http.Response = pair.0
-  let data : &@io.Data = pair.1
-  (response.code, data.text())
-}
-
-///|
-/// A Milvus join-list filter element: the id quoted for the filter language.
-fn filter_quote(id : String) -> String {
-  let mut escaped = ""
-  for char in id {
-    if char == '"' || char == '\\' {
-      escaped = escaped + "\\"
-    }
-    escaped = escaped + char.to_string()
-  }
-  "\"" + escaped + "\""
-}
-
-///|
-fn id_filter(ids : ArrayView[String]) -> String {
-  let parts : Array[String] = []
-  for id in ids {
-    parts.push(filter_quote(id))
-  }
-  "id in [" + parts.join(", ") + "]"
-}
-
-///|
 fn MilvusStore::assign_id(
   self : MilvusStore,
   document : @moonrag.Document,
@@ -104,66 +43,6 @@ fn MilvusStore::assign_id(
       id
     }
   }
-}
-
-///|
-/// One row Milvus returns: its id, document text, metadata and vector.
-priv struct MilvusRow {
-  id : String
-  text : String
-  meta : Map[String, @json.Json]
-  vector : Array[Double]
-}
-
-///|
-/// The rows in `data` of a query response, decoded.
-fn rows_of(body : String) -> Array[MilvusRow] raise {
-  let out : Array[MilvusRow] = []
-  let root = match @moonjson.loads(body[:], @moonjson.strict) {
-    @json.Json::Object(fields) => fields
-    _ => Map([])
-  }
-  let data = match root.get("data") {
-    Some(@json.Json::Array(items)) => items
-    _ => []
-  }
-  for item in data {
-    let row = match item {
-      @json.Json::Object(fields) => fields
-      _ => Map([])
-    }
-    let id = match row.get("id") {
-      Some(@json.Json::String(s)) => s
-      _ => ""
-    }
-    let text = match row.get("text") {
-      Some(@json.Json::String(s)) => s
-      _ => ""
-    }
-    let meta = match row.get("meta") {
-      Some(@json.Json::String(raw)) =>
-        match @moonjson.loads(raw[:], @moonjson.strict) {
-          @json.Json::Object(fields) => fields
-          _ => Map([])
-        }
-      _ => Map([])
-    }
-    let vector : Array[Double] = []
-    match row.get("vector") {
-      Some(@json.Json::Array(items)) =>
-        for v in items {
-          match v {
-            @json.Json::Number(n, ..) => vector.push(n)
-            _ => ()
-          }
-        }
-      _ => ()
-    }
-    if id != "" {
-      out.push({ id, text, meta, vector, })
-    }
-  }
-  out
 }
 
 ///|
@@ -208,98 +87,7 @@ async fn MilvusStore::ids_where(
 ///|
 /// Create the collection (tolerating one that already exists) and load it for querying.
 pub async fn MilvusStore::create(self : MilvusStore) -> Unit {
-  let body = @json.Json::object(
-      Map([
-        ("collectionName", @json.Json::string(self.collection)),
-        (
-          "schema",
-          @json.Json::object(
-            Map([
-              ("autoId", @json.Json::boolean(false)),
-              (
-                "fields",
-                @json.Json::array([
-                  @json.Json::object(
-                    Map([
-                      ("fieldName", @json.Json::string("id")),
-                      ("dataType", @json.Json::string("VarChar")),
-                      ("isPrimary", @json.Json::boolean(true)),
-                      (
-                        "elementTypeParams",
-                        @json.Json::object(
-                          Map([("max_length", @json.Json::number(65535.0))]),
-                        ),
-                      ),
-                    ]),
-                  ),
-                  @json.Json::object(
-                    Map([
-                      ("fieldName", @json.Json::string("vector")),
-                      ("dataType", @json.Json::string("FloatVector")),
-                      (
-                        "elementTypeParams",
-                        @json.Json::object(
-                          Map([
-                            (
-                              "dim",
-                              @json.Json::number(self.dimension.to_double()),
-                            ),
-                          ]),
-                        ),
-                      ),
-                    ]),
-                  ),
-                  @json.Json::object(
-                    Map([
-                      ("fieldName", @json.Json::string("text")),
-                      ("dataType", @json.Json::string("VarChar")),
-                      (
-                        "elementTypeParams",
-                        @json.Json::object(
-                          Map([("max_length", @json.Json::number(65535.0))]),
-                        ),
-                      ),
-                    ]),
-                  ),
-                  @json.Json::object(
-                    Map([
-                      ("fieldName", @json.Json::string("meta")),
-                      ("dataType", @json.Json::string("VarChar")),
-                      (
-                        "elementTypeParams",
-                        @json.Json::object(
-                          Map([("max_length", @json.Json::number(65535.0))]),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-        (
-          "indexParams",
-          @json.Json::array([
-            @json.Json::object(
-              Map([
-                ("metricType", @json.Json::string("COSINE")),
-                ("fieldName", @json.Json::string("vector")),
-                ("indexName", @json.Json::string("vector")),
-                (
-                  "params",
-                  @json.Json::object(
-                    Map([("index_type", @json.Json::string("AUTOINDEX"))]),
-                  ),
-                ),
-              ]),
-            ),
-          ]),
-        ),
-      ]),
-    )
-    |> @moonjson.dumps
-  // A collection that already exists answers with an error, which is fine here.
+  let body = collection_create_body(self.collection, self.dimension)
   let _ = call(
     @http.RequestMethod::Post,
     self.base + "/v2/vectordb/collections/create",
@@ -332,35 +120,13 @@ pub async fn MilvusStore::clear(self : MilvusStore) -> Unit {
 }
 
 ///|
-/// The rows in the collection, with their vectors.
 async fn MilvusStore::all_rows(self : MilvusStore) -> Array[MilvusRow] {
-  let body = @json.Json::object(
-      Map([
-        ("collectionName", @json.Json::string(self.collection)),
-        ("filter", @json.Json::string("")),
-        (
-          "outputFields",
-          @json.Json::array([
-            @json.Json::string("id"),
-            @json.Json::string("text"),
-            @json.Json::string("meta"),
-            @json.Json::string("vector"),
-          ]),
-        ),
-        ("limit", @json.Json::number(10000.0)),
-        ("consistencyLevel", @json.Json::string("Strong")),
-      ]),
-    )
-    |> @moonjson.dumps
-  let (code, text) = call(
-    @http.RequestMethod::Post,
-    self.base + "/v2/vectordb/entities/query",
-    body,
-  )
-  guard code >= 200 && code < 300 else {
-    raise @moonrag.Malformed(at=0, why="milvus query: " + code.to_string())
-  }
-  rows_of(text)
+  self.rows_with("", [
+    @json.Json::string("id"),
+    @json.Json::string("text"),
+    @json.Json::string("meta"),
+    @json.Json::string("vector"),
+  ])
 }
 
 ///|
@@ -383,7 +149,7 @@ pub async fn MilvusStore::len(self : MilvusStore) -> Int64 {
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="milvus count: " + code.to_string())
   }
-  match @moonjson.loads(text[:], @moonjson.strict) {
+  match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) =>
       match fields.get("data") {
         Some(@json.Json::Array(items)) =>
@@ -402,7 +168,6 @@ pub async fn MilvusStore::len(self : MilvusStore) -> Int64 {
 }
 
 ///|
-/// Delete rows by id and wait until they are gone.
 async fn MilvusStore::delete_rows(
   self : MilvusStore,
   ids : Array[String],
@@ -431,8 +196,6 @@ async fn MilvusStore::delete_rows(
 }
 
 ///|
-/// Wait until each id is queryable under its new text — an upsert is a delete then an insert, so the
-/// old row can answer for a moment; this returns only once the new one does.
 async fn MilvusStore::await_upserted(
   self : MilvusStore,
   ids : Array[String],
@@ -539,8 +302,7 @@ pub impl @moonrag.VectorStore for MilvusStore with fn delete(self, ids) {
 }
 
 ///|
-/// The best `limit` documents for `vector`, best first. Every row is read back with its vector, then
-/// filtered, scored and ranked here.
+/// The best `limit` documents for `vector`, best first.
 pub impl @moonrag.VectorStore for MilvusStore with fn search(
   self,
   vector,

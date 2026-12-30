@@ -22,7 +22,6 @@ keywords = [
   "weaviate",
   "milvus",
   "integration",
-  "moonbit",
 ]
 
 description = "The vector-store standard cases against real backends: the in-memory store, SQLite, PostgreSQL with pgvector, and MySQL 9."

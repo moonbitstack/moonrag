@@ -16,14 +16,17 @@ pub(all) enum Order {
 /// A condition on a document's metadata.
 ///
 /// `Equal` matches a whole JSON value, `OneOf` any of a list, `Exists` only that the key is present,
-/// and `Compare` a number against an operand. `All` and `Any` nest, `Not` negates. A document whose
-/// metadata lacks the key matches nothing except `Not` of a filter it would otherwise fail.
+/// `Compare` a number against an operand, `Contains` a substring or array element, and `Prefix` a
+/// string prefix. `All` and `Any` nest, `Not` negates. A document whose metadata lacks the key
+/// matches nothing except `Not` of a filter it would otherwise fail.
 #derive(Eq, Debug)
 pub(all) enum Filter {
   Equal(String, Json)
   OneOf(String, Array[Json])
   Exists(String)
   Compare(String, Order, Double)
+  Contains(String, Json)
+  Prefix(String, String)
   All(Array[Filter])
   Any(Array[Filter])
   Not(Filter)
@@ -56,9 +59,76 @@ pub fn Filter::matches(self : Filter, document : Document) -> Bool {
         Some(_) => false
         None => false
       }
+    Contains(key, want) =>
+      match document.meta.get(key) {
+        Some(Json::Array(items)) => items.iter().any(fn(item) { item == want })
+        Some(Json::String(text)) =>
+          match want {
+            Json::String(sub) => text.contains(sub)
+            _ => false
+          }
+        _ => false
+      }
+    Prefix(key, prefix) =>
+      match document.meta.get(key) {
+        Some(Json::String(text)) => text.has_prefix(prefix)
+        _ => false
+      }
     All(filters) => filters.iter().all(fn(filter) { filter.matches(document) })
     Any(filters) => filters.iter().any(fn(filter) { filter.matches(document) })
     Not(filter) => !filter.matches(document)
+  }
+}
+
+///|
+/// Logical negation helper for `Filter`.
+pub fn Filter::not(self : Filter) -> Filter {
+  Filter::Not(self)
+}
+
+///|
+/// Conjunction operator (`a & b`).
+pub impl BitAnd for Filter with fn land(self, other) {
+  match (self, other) {
+    (All(left), All(right)) => {
+      let merged = left.copy()
+      merged.push_iter(right.iter())
+      All(merged)
+    }
+    (All(left), right) => {
+      let merged = left.copy()
+      merged.push(right)
+      All(merged)
+    }
+    (left, All(right)) => {
+      let merged : Array[Filter] = [left]
+      merged.push_iter(right.iter())
+      All(merged)
+    }
+    (left, right) => All([left, right])
+  }
+}
+
+///|
+/// Disjunction operator (`a | b`).
+pub impl BitOr for Filter with fn lor(self, other) {
+  match (self, other) {
+    (Any(left), Any(right)) => {
+      let merged = left.copy()
+      merged.push_iter(right.iter())
+      Any(merged)
+    }
+    (Any(left), right) => {
+      let merged = left.copy()
+      merged.push(right)
+      Any(merged)
+    }
+    (left, Any(right)) => {
+      let merged : Array[Filter] = [left]
+      merged.push_iter(right.iter())
+      Any(merged)
+    }
+    (left, right) => Any([left, right])
   }
 }
 
@@ -73,3 +143,9 @@ pub extend Filter with Eq::{not_equal, equal}
 
 ///|
 pub extend Filter with Debug::{to_repr}
+
+///|
+pub extend Filter with BitAnd::{land}
+
+///|
+pub extend Filter with BitOr::{lor}

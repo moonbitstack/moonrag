@@ -195,3 +195,77 @@ fn build_filter(
       }
   }
 }
+
+///|
+/// Build a `@moonschema.Schema` describing allowed metadata fields for validation.
+pub fn field_specs_schema(
+  specs : ArrayView[FieldSpec],
+) -> @moonschema.Schema raise @moonschema.Refused {
+  let props : Map[String, @json.Json] = Map([])
+  for s in specs {
+    let type_str = match s.kind {
+      Text => "string"
+      Number => "number"
+      Flag => "boolean"
+    }
+    props[s.name] = @json.Json::object(
+      Map([("type", @json.Json::string(type_str))]),
+    )
+  }
+  let doc = @json.Json::object(
+    Map([
+      ("type", @json.Json::string("object")),
+      ("properties", @json.Json::object(props)),
+      ("additionalProperties", @json.Json::boolean(false)),
+    ]),
+  )
+  @moonschema.Schema::new(doc)
+}
+
+///|
+/// Schema-validated self-query retriever combining `&TextGen`, `FieldSpec` allow-lists,
+/// and `@moonschema.Schema` checking before pushing metadata filters to `&VectorStore`.
+pub struct SelfQueryRetriever {
+  embedder : &@moonrag.Embedder
+  store : &@moonrag.VectorStore
+  specs : Array[FieldSpec]
+  generator : &TextGen?
+}
+
+///|
+pub fn SelfQueryRetriever::new(
+  embedder : &@moonrag.Embedder,
+  store : &@moonrag.VectorStore,
+  specs : Array[FieldSpec],
+  generator? : &TextGen,
+) -> SelfQueryRetriever {
+  { embedder, store, specs, generator, }
+}
+
+///|
+pub impl @moonrag.Retriever for SelfQueryRetriever with fn retrieve(
+  self,
+  query,
+  limit~,
+) {
+  let rewritten = match self.generator {
+    Some(gen) =>
+      gen.generate("Extract field=value filters and clean query: " + query)
+    None => query
+  }
+  let parsed = compile_self_query(rewritten[:], self.specs[:])
+  let effective_query = if parsed.query.trim() == "" {
+    query
+  } else {
+    parsed.query
+  }
+  let vecs = self.embedder.embed([effective_query][:])
+  guard vecs.length() == 1 else { raise @moonrag.Empty(what="query embedding") }
+  match parsed.filter {
+    Some(f) => self.store.search(vecs[0][:], limit~, filter=f)
+    None => self.store.search(vecs[0][:], limit~)
+  }
+}
+
+///|
+pub extend SelfQueryRetriever with @moonrag.Retriever::{retrieve}

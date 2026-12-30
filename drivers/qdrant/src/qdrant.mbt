@@ -225,7 +225,7 @@ pub async fn QdrantStore::len(self : QdrantStore) -> Int64 {
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="qdrant count: " + code.to_string())
   }
-  let count = match @moonjson.loads(text[:], @moonjson.strict) {
+  let count = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(root) =>
       match root.get("result") {
         Some(@json.Json::Object(result)) =>
@@ -323,7 +323,7 @@ pub impl @moonrag.VectorStore for QdrantStore with fn search(
     raise @moonrag.Malformed(at=0, why="qdrant scroll: " + code.to_string())
   }
   let points : Array[@json.Json] = match
-    @moonjson.loads(text[:], @moonjson.strict) {
+    @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(root) =>
       match root.get("result") {
         Some(@json.Json::Object(result)) =>

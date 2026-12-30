@@ -25,6 +25,14 @@ pub fn split_semantic(ArrayView[String], ArrayView[Array[Double]], threshold? : 
 // Errors
 
 // Types and methods
+pub struct ContextualSplitter {
+  base : &@moonrag.Splitter
+  gen : &ContextGen
+  separator : String
+}
+pub fn ContextualSplitter::new(&@moonrag.Splitter, &ContextGen, separator? : String) -> Self
+pub async fn ContextualSplitter::split_async(Self, @moonrag.Document) -> Array[@moonrag.Document]
+
 pub struct HtmlSplitter {
   chunk_size : Int32
   inner : RecursiveSplitter
@@ -64,6 +72,12 @@ pub fn MarkdownSplitter::split_markdown(Self, String, meta? : Map[String, @json.
 pub fn MarkdownSplitter::split_text(Self, String) -> Array[String]
 pub impl @moonrag.Splitter for MarkdownSplitter
 
+pub struct PropositionSplitter {
+  gen : &ContextGen
+}
+pub fn PropositionSplitter::new(&ContextGen) -> Self
+pub async fn PropositionSplitter::split_async(Self, @moonrag.Document) -> Array[@moonrag.Document]
+
 pub struct RecursiveSplitter {
   chunk_size : Int32
   chunk_overlap : Int32
@@ -78,6 +92,22 @@ pub fn RecursiveSplitter::split(Self, @moonrag.Document) -> Array[@moonrag.Docum
 pub fn RecursiveSplitter::split_text(Self, String) -> Array[String]
 pub fn RecursiveSplitter::split_with_offsets(Self, String) -> Array[(String, Int32)]
 pub impl @moonrag.Splitter for RecursiveSplitter
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SemanticBreakpoint {
+  Threshold(Double)
+  Percentile(Double)
+  StdDev(Double)
+  Gradient(Double)
+}
+
+pub struct SemanticSplitter {
+  embedder : &@moonrag.Embedder
+  breakpoint : SemanticBreakpoint
+}
+pub fn SemanticSplitter::new(&@moonrag.Embedder, breakpoint? : SemanticBreakpoint) -> Self
+pub async fn SemanticSplitter::split_async(Self, @moonrag.Document) -> Array[@moonrag.Document]
+pub fn SemanticSplitter::split_with_vectors(Self, @moonrag.Document, ArrayView[String], ArrayView[Array[Double]]) -> Array[@moonrag.Document]
 
 pub struct TokenSplitter {
   chunk_size : Int32
@@ -117,3 +147,6 @@ pub(all) enum UnicodeUnit {
 // Type aliases
 
 // Traits
+pub(open) trait ContextGen {
+  async fn generate(Self, String) -> String
+}

@@ -1,7 +1,16 @@
 // Generated file, DON'T EDIT IT
 package "moonbitstack/moonrag/conformance"
 
+import {
+  "moonbitstack/moonrag",
+}
+
 // Values
+pub fn run_splitter_suite(&@moonrag.Splitter) -> Unit raise
+
+pub async fn run_vector_store_suite(&@moonrag.VectorStore, &@moonrag.Embedder) -> Unit
+
+pub fn standard_corpus() -> Array[@moonrag.Document]
 
 // Errors
 

@@ -87,7 +87,7 @@ fn malformed_of(refused : @moonjson.Refused) -> @moonrag.Refused {
 
 ///|
 pub impl @moonrag.Loader for JsonLoader with fn load(self) {
-  let json = @moonjson.loads(self.text[:], corpus_flavor) catch {
+  let json = @moonjson.loads(self.text[:], flavor=corpus_flavor) catch {
     (refused : @moonjson.Refused) => raise malformed_of(refused)
   }
   match json {

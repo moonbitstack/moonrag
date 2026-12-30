@@ -5,6 +5,9 @@ import {
   "moonbitstack/moonrag/split",
   "moonbitstack/moonjson",
   "moonbitstack/mooncsv",
+  "moonbitstack/moonnet/vfs",
+  "moonbitstack/moonglob",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
 }
 
@@ -12,3 +15,8 @@ import {
   "moonbitlang/async",
   "moonbitlang/core/json",
 } for "wbtest"
+
+import {
+  "moonbitstack/moonrag",
+  "moonbitstack/moonnet/vfs",
+} for "test"

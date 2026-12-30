@@ -6,13 +6,25 @@ pub fn bm25_tf_count_non_negative(Int32, Int32) -> Bool
 
 pub fn chunk_stride_positive(Int32, Int32) -> Int32
 
+pub fn colbert_maxsim_bounded(Int32, Int32, Int32) -> Bool
+
+pub fn context_offset_monotonic(Int32, Int32) -> Int32
+
 pub fn incremental_index_count_non_negative(Int32, Int32, Int32) -> Int32
 
+pub fn knob_merge_idempotent(Int32) -> Int32
+
+pub fn leiden_partition_covers_all(Int32, Int32) -> Bool
+
 pub fn mmr_lambda_complement(Int32) -> Int32
+
+pub fn raptor_reduction_shrinks(Int32, Int32) -> Int32
 
 pub fn rrf_rank_denom_positive(Int32, Int32) -> Int32
 
 pub fn top_k_bounded_by_corpus(Int32, Int32) -> Int32
+
+pub fn wand_upper_bound_sound(Int32, Int32, Int32) -> Bool
 
 // Errors
 

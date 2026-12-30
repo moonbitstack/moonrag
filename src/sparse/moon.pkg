@@ -6,4 +6,5 @@ import {
 
 import {
   "moonbitlang/async",
+  "moonbitlang/core/json",
 } for "test"

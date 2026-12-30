@@ -46,3 +46,12 @@ pub(open) trait Splitter {
 pub(open) trait Loader {
   async fn load(Self) -> Array[Document]
 }
+
+///|
+/// Embeds each text into a matrix of token-level vectors for late-interaction
+/// scoring such as ColBERT `MaxSim`.
+pub(open) trait MultiVectorEmbedder {
+  async fn embed_tokens(Self, texts : ArrayView[String]) -> Array[
+    Array[Array[Double]],
+  ]
+}

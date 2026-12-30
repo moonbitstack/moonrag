@@ -13,3 +13,7 @@ import {
   "moonbitlang/async",
   "moonbitlang/core/json",
 } for "wbtest"
+
+import {
+  "moonbitlang/async",
+} for "test"

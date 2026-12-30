@@ -17,6 +17,20 @@ pub(all) suberror Refused {
 }
 
 ///|
+pub fn Refused::error_class(self : Refused) -> @moonward.ErrorClass {
+  match self {
+    Exceeded(..) => @moonward.ErrorClass::Exceeded
+    Mismatch(..) | Empty(..) | Malformed(..) | Unsupported(..) =>
+      @moonward.ErrorClass::Refused
+  }
+}
+
+///|
+pub impl @moonward.ErrorClassified for Refused with fn error_class(self) {
+  Refused::error_class(self)
+}
+
+///|
 pub extend Refused with Eq::{not_equal, equal}
 
 ///|

@@ -8,7 +8,7 @@ struct DialectStub {}
 
 ///|
 test "the SQLite table keeps a vector as a blob and the metadata as text" {
-  let sql = create_table_sql(@moondb.Dialect::Sqlite, "docs", 8)
+  let sql = create_table_sql(@moondb.sqlite_spec, "docs", 8)
   assert_true(sql.contains("\"vector\" BLOB NOT NULL"))
   assert_true(sql.contains("\"meta\" TEXT NOT NULL"))
   assert_false(sql.contains("VECTOR("))
@@ -16,23 +16,23 @@ test "the SQLite table keeps a vector as a blob and the metadata as text" {
 
 ///|
 test "the PostgreSQL table declares a pgvector column of the right width" {
-  let sql = create_table_sql(@moondb.Dialect::Postgres, "docs", 256)
+  let sql = create_table_sql(@moondb.postgres_spec, "docs", 256)
   assert_true(sql.contains("\"embedding\" VECTOR(256) NOT NULL"))
   assert_true(sql.contains("\"meta\" JSONB NOT NULL"))
 }
 
 ///|
 test "each dialect spells its own upsert and its own placeholders" {
-  let sqlite = upsert_sql(@moondb.Dialect::Sqlite, "docs", 8)
+  let sqlite = upsert_sql(@moondb.sqlite_spec, "docs", 8)
   assert_true(sqlite.contains("VALUES (?, ?, ?, ?)"))
   assert_true(sqlite.contains("ON CONFLICT (\"id\") DO UPDATE SET"))
-  let postgres = upsert_sql(@moondb.Dialect::Postgres, "docs", 8)
+  let postgres = upsert_sql(@moondb.postgres_spec, "docs", 8)
   assert_true(postgres.contains("VALUES ($1, $2, $3::jsonb, $4::vector)"))
 }
 
 ///|
 test "a filter becomes SQL and binds its values in order" {
-  let binder = Binder::new(@moondb.Dialect::Postgres)
+  let binder = Binder::new(@moondb.postgres_spec)
   let sql = filter_sql(
     @moonrag.Filter::Equal("topic", @json.Json::string("sea")),
     binder,
@@ -46,7 +46,7 @@ test "a filter becomes SQL and binds its values in order" {
 
 ///|
 test "a comparison only matches numbers" {
-  let binder = Binder::new(@moondb.Dialect::Postgres)
+  let binder = Binder::new(@moondb.postgres_spec)
   let sql = filter_sql(
     @moonrag.Filter::Compare("year", @moonrag.Order::AtLeast, 2025.0),
     binder,
@@ -62,7 +62,7 @@ test "a comparison only matches numbers" {
 
 ///|
 test "the combinators nest, and the empty ones mean what they mean in memory" {
-  let binder = Binder::new(@moondb.Dialect::Postgres)
+  let binder = Binder::new(@moondb.postgres_spec)
   let sql = filter_sql(
     @moonrag.Filter::All([
       @moonrag.Filter::Exists("topic"),
@@ -126,7 +126,7 @@ test "MySQL is accepted, and stores vectors in a native VECTOR column" {
     _ => false
   }
   assert_true(accepted)
-  let sql = create_table_sql(@moondb.Dialect::Mysql, "docs", 256)
+  let sql = create_table_sql(@moondb.mysql_spec, "docs", 256)
   assert_true(sql.contains("`embedding` VECTOR(256) NOT NULL"))
   assert_true(sql.contains("COLLATE utf8mb4_bin"))
   assert_false(sql.contains("BLOB NOT NULL"))
@@ -134,7 +134,7 @@ test "MySQL is accepted, and stores vectors in a native VECTOR column" {
 
 ///|
 test "the MySQL upsert writes the vector through STRING_TO_VECTOR" {
-  let mysql = upsert_sql(@moondb.Dialect::Mysql, "docs", 8)
+  let mysql = upsert_sql(@moondb.mysql_spec, "docs", 8)
   assert_true(mysql.contains("VALUES (?, ?, ?, STRING_TO_VECTOR(?))"))
   assert_true(mysql.contains("ON DUPLICATE KEY UPDATE"))
 }
@@ -253,4 +253,49 @@ test "a vector column that is not an array of numbers is refused" {
     _ => "other"
   }
   assert_eq(not_an_array, "not an array")
+}
+
+///|
+test "pgvector HNSW/IVFFlat index DDL and hybrid RRF CTE SQL" {
+  let hnsw = pgvector_index_sql(
+    "docs",
+    kind=PgIndexKind::Hnsw(m=24, ef_construction=128),
+  )
+  assert_true(hnsw.contains("USING hnsw"))
+  assert_true(hnsw.contains("m = 24"))
+  let ivf = pgvector_index_sql("docs", kind=PgIndexKind::IvfFlat(lists=100))
+  assert_true(ivf.contains("USING ivfflat"))
+  assert_true(ivf.contains("lists = 100"))
+  let hybrid = pg_hybrid_rrf_sql("\"docs\"", "$1", "$2", "", "$3", "$4", "$5")
+  assert_true(hybrid.contains("FULL OUTER JOIN sparse"))
+  assert_true(hybrid.contains("ts_rank_cd"))
+  assert_true(hybrid.contains("<=>"))
+}
+
+///|
+test "Contains and Prefix filters compile to parameterized SQL" {
+  let binder = Binder::new(@moondb.postgres_spec)
+  let c_sql = filter_sql(
+    @moonrag.Filter::Contains("tags", @json.Json::string("rag")),
+    binder,
+  )
+  assert_true(c_sql.contains("@>"))
+  assert_true(c_sql.contains("LIKE"))
+  let p_sql = filter_sql(@moonrag.Filter::Prefix("source", "docs/"), binder)
+  assert_true(p_sql.contains("LIKE"))
+}
+
+///|
+test "to_vector_value and from_vector_value round-trip float32 precision" {
+  let v = [1.0, -2.5, 0.25]
+  match to_vector_value(v[:]) {
+    @moondb.Value::Vector(arr) => {
+      let back = from_vector_value(arr)
+      assert_eq(back.length(), 3)
+      assert_eq(back[0], 1.0)
+      assert_eq(back[1], -2.5)
+      assert_eq(back[2], 0.25)
+    }
+    _ => fail("expected Value::Vector")
+  }
 }

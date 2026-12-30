@@ -198,7 +198,7 @@ async fn WeaviateStore::all_objects(
     raise @moonrag.Malformed(at=0, why="weaviate objects: " + code.to_string())
   }
   let out : Array[WeaviateObject] = []
-  let root = match @moonjson.loads(text[:], @moonjson.strict) {
+  let root = match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) => fields
     _ => Map([])
   }
@@ -229,7 +229,7 @@ async fn WeaviateStore::all_objects(
     }
     let meta = match properties.get("meta") {
       Some(@json.Json::String(raw)) =>
-        match @moonjson.loads(raw[:], @moonjson.strict) {
+        match @moonjson.loads(raw[:], flavor=@moonjson.strict) {
           @json.Json::Object(fields) => fields
           _ => Map([])
         }
@@ -263,7 +263,7 @@ pub async fn WeaviateStore::len(self : WeaviateStore) -> Int64 {
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="weaviate count: " + code.to_string())
   }
-  match @moonjson.loads(text[:], @moonjson.strict) {
+  match @moonjson.loads(text[:], flavor=@moonjson.strict) {
     @json.Json::Object(fields) =>
       match fields.get("totalResults") {
         Some(@json.Json::Number(n, ..)) => n.to_int64()
