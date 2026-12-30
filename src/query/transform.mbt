@@ -64,7 +64,7 @@ pub impl @moonrag.Retriever for MultiQueryRetriever with fn retrieve(
   for q in queries {
     lists.push(self.inner.retrieve(q, limit~))
   }
-  @moonrag.rrf_fuse(lists[:], limit~, k=self.rrf_k)
+  @rank.rrf(lists[:], limit~, k=self.rrf_k)
 }
 
 ///|
@@ -130,7 +130,7 @@ pub impl @moonrag.Retriever for StepBackRetriever with fn retrieve(
     return orig_hits
   }
   let back_hits = self.inner.retrieve(abstract_q, limit~)
-  @moonrag.rrf_fuse([orig_hits, back_hits][:], limit~, k=self.rrf_k)
+  @rank.rrf([orig_hits, back_hits][:], limit~, k=self.rrf_k)
 }
 
 ///|

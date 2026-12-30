@@ -102,7 +102,13 @@ pub impl Embedder for HashingEmbedder with fn embed(self, texts) {
       let sign = if hash.land(0x80000000U) != 0U { -1.0 } else { 1.0 }
       vector[bucket] = vector[bucket] + sign
     }
-    out.push(normalized(vector[:]))
+    let zero = Array::make(vector.length(), 0.0)
+    let norm = @dist.l2(vector[:], zero[:])
+    if norm == 0.0 {
+      out.push(vector)
+    } else {
+      out.push(vector.map(fn(value) { value / norm }))
+    }
   }
   out
 }

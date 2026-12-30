@@ -64,7 +64,7 @@ async fn main {
       vector: store.vector_of(id).unwrap(),
     })
   }
-  for hit in @moonrag.mmr(query[:], candidates[:], limit=2, lambda=0.2) {
+  for hit in @rank.mmr_rerank(query[:], candidates[:], limit=2, lambda=0.2) {
     println("  \{hit.score}  \{hit.document.text}")
   }
 

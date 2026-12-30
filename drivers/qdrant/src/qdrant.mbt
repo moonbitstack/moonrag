@@ -13,6 +13,7 @@ pub struct QdrantStore {
   collection : String
   embedder : &@moonrag.Embedder
   dimension : Int32
+  transport : &@moonfetch.HttpTransport
   mut counter : Int32
 }
 
@@ -23,12 +24,17 @@ pub fn QdrantStore::new(
   embedder : &@moonrag.Embedder,
   dimension~ : Int32,
   collection~ : String = "moonrag_documents",
+  transport? : &@moonfetch.HttpTransport,
 ) -> QdrantStore raise {
   guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
   guard is_identifier(collection) else {
     raise @moonrag.Malformed(at=0, why="collection name")
   }
-  { base, collection, embedder, dimension, counter: 0, }
+  let http : &@moonfetch.HttpTransport = match transport {
+    Some(t) => t
+    None => @moonfetch.Client::new()
+  }
+  { base, collection, embedder, dimension, transport: http, counter: 0, }
 }
 
 ///|
@@ -57,23 +63,26 @@ fn QdrantStore::url(self : QdrantStore, suffix : String) -> String {
 }
 
 ///|
-/// The headers every Qdrant call carries.
-fn json_headers() -> Map[@http.CaseInsensitiveString, String] {
-  Map([(@http.CaseInsensitiveString("Content-Type"), "application/json")])
-}
-
-///|
-/// One request, returning the status code and the body as text.
+/// One request through the injected transport, returning status code and body text.
 async fn call(
-  verb : @http.RequestMethod,
+  transport : &@moonfetch.HttpTransport,
+  verb : @method.Method,
   url : String,
   body : String,
 ) -> (Int32, String) {
-  let headers = json_headers()
-  let pair = @http.request(url, verb, headers, body)
-  let response : @http.Response = pair.0
-  let data : &@io.Data = pair.1
-  (response.code, data.text())
+  let req_body = if body == "" {
+    @moonfetch.Body::Empty
+  } else {
+    @moonfetch.Body::Text(body)
+  }
+  let req = @moonfetch.Request::new(
+    verb,
+    url,
+    headers=[("Content-Type", "application/json")],
+    body=req_body,
+  )
+  let resp = transport.round_trip(req)
+  (resp.status, resp.text())
 }
 
 ///|
@@ -199,7 +208,12 @@ pub async fn QdrantStore::create(self : QdrantStore) -> Unit {
       ]),
     )
     |> @moonjson.dumps
-  let (code, _text) = call(@http.RequestMethod::Put, self.url(""), body)
+  let (code, _text) = call(
+    self.transport,
+    @method.Method::Put,
+    self.url(""),
+    body,
+  )
   guard (code >= 200 && code < 300) || code == 409 else {
     raise @moonrag.Malformed(at=0, why="qdrant create: " + code.to_string())
   }
@@ -208,7 +222,7 @@ pub async fn QdrantStore::create(self : QdrantStore) -> Unit {
 ///|
 /// Remove every stored point by recreating the collection empty.
 pub async fn QdrantStore::clear(self : QdrantStore) -> Unit {
-  let _ = call(@http.RequestMethod::Delete, self.url(""), "")
+  let _ = call(self.transport, @method.Method::Delete, self.url(""), "")
   self.create()
 }
 
@@ -218,7 +232,8 @@ pub async fn QdrantStore::len(self : QdrantStore) -> Int64 {
   let body = @json.Json::object(Map([("exact", @json.Json::boolean(true))]))
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.url("/points/count"),
     body,
   )
@@ -262,7 +277,8 @@ pub impl @moonrag.VectorStore for QdrantStore with fn add(self, documents) {
   let body = @json.Json::object(Map([("points", @json.Json::array(points))]))
     |> @moonjson.dumps
   let (code, _text) = call(
-    @http.RequestMethod::Put,
+    self.transport,
+    @method.Method::Put,
     self.url("/points?wait=true"),
     body,
   )
@@ -285,7 +301,8 @@ pub impl @moonrag.VectorStore for QdrantStore with fn delete(self, ids) {
   let body = @json.Json::object(Map([("points", @json.Json::array(points))]))
     |> @moonjson.dumps
   let _ = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.url("/points/delete?wait=true"),
     body,
   )
@@ -315,7 +332,8 @@ pub impl @moonrag.VectorStore for QdrantStore with fn search(
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.url("/points/scroll"),
     body,
   )
@@ -344,10 +362,7 @@ pub impl @moonrag.VectorStore for QdrantStore with fn search(
     guard stored.length() == vector.length() else {
       raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
     }
-    hits.push({
-      document,
-      score: @moonrag.cosine_similarity(vector, stored[:]),
-    })
+    hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }
   @moonrag.rank(hits, limit)
 }

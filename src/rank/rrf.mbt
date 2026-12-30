@@ -8,7 +8,30 @@ pub fn rrf(
   limit~ : Int32 = 5,
   k~ : Double = 60.0,
 ) -> Array[@moonrag.Scored] {
-  @moonrag.rrf_fuse(lists, limit~, k~)
+  if limit <= 0 || lists.is_empty() {
+    return []
+  }
+  let k_eff = if k <= 0.0 { 60.0 } else { k }
+  let scores : Map[String, Double] = Map([])
+  let docs : Map[String, @moonrag.Document] = Map([])
+  let order : Array[String] = []
+  for list in lists {
+    for r = 0; r < list.length(); r = r + 1 {
+      let hit = list[r]
+      let id = hit.document.id.unwrap_or(hit.document.text)
+      if !docs.contains(id) {
+        docs[id] = hit.document
+        order.push(id)
+      }
+      scores[id] = scores.get(id).unwrap_or(0.0) +
+        1.0 / (k_eff + (r + 1).to_double())
+    }
+  }
+  let fused : Array[@moonrag.Scored] = []
+  for id in order {
+    fused.push({ document: docs[id], score: scores[id], })
+  }
+  @moonrag.rank(fused, limit)
 }
 
 ///|

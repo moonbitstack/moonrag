@@ -51,9 +51,7 @@ fn pair_cosine(a : ArrayView[Double], b : ArrayView[Double]) -> Double {
   if m == 0 {
     return 0.0
   }
-  @moonrag.cosine_similarity(a[:m], b[:m]) catch {
-    _ => 0.0
-  }
+  1.0 - @dist.cos(a[:m], b[:m])
 }
 
 ///|

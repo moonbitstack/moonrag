@@ -1,5 +1,6 @@
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonrag/rank",
   "moonbitlang/core/json",
 }
 

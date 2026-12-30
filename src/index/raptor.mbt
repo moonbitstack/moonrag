@@ -160,11 +160,11 @@ fn cluster_greedy(
         if assigned[j] {
           continue
         }
-        let sim = @moonrag.cosine_similarity(
-          nodes[seed].vector[:],
-          nodes[node_ids[j]].vector[:],
-        ) catch {
-          _ => 0.0
+        let sim = if nodes[seed].vector.length() ==
+          nodes[node_ids[j]].vector.length() {
+          1.0 - @dist.cos(nodes[seed].vector[:], nodes[node_ids[j]].vector[:])
+        } else {
+          0.0
         }
         if sim > best_sim {
           best_sim = sim
@@ -197,8 +197,10 @@ pub fn RaptorIndex::search(
     RaptorMode::CollapsedTree => {
       let hits : Array[@moonrag.Scored] = []
       for node in self.nodes {
-        let score = @moonrag.cosine_similarity(query_vec, node.vector[:]) catch {
-          _ => 0.0
+        let score = if query_vec.length() == node.vector.length() {
+          1.0 - @dist.cos(query_vec, node.vector[:])
+        } else {
+          0.0
         }
         hits.push({ document: node.document, score, })
       }
@@ -211,11 +213,10 @@ pub fn RaptorIndex::search(
       while !frontier.is_empty() {
         let scored_ids : Array[(Double, Int32)] = []
         for ni in frontier {
-          let s = @moonrag.cosine_similarity(
-            query_vec,
-            self.nodes[ni].vector[:],
-          ) catch {
-            _ => 0.0
+          let s = if query_vec.length() == self.nodes[ni].vector.length() {
+            1.0 - @dist.cos(query_vec, self.nodes[ni].vector[:])
+          } else {
+            0.0
           }
           scored_ids.push((s, ni))
           collected.push({ document: self.nodes[ni].document, score: s, })

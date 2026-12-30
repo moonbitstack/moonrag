@@ -12,13 +12,13 @@ pub struct ChromaStore {
   collection : String
   embedder : &@moonrag.Embedder
   dimension : Int32
+  transport : &@moonfetch.HttpTransport
   mut id : String
   mut counter : Int32
 }
 
 ///|
-/// A store over the Chroma server at `base` (for example `http://127.0.0.1:8000`), in the default
-/// tenant and database unless named.
+/// A store over the Chroma server at `base` (for example `http://127.0.0.1:8000`).
 pub fn ChromaStore::new(
   base : String,
   embedder : &@moonrag.Embedder,
@@ -26,10 +26,15 @@ pub fn ChromaStore::new(
   collection~ : String = "moonrag_documents",
   tenant~ : String = "default_tenant",
   database~ : String = "default_database",
+  transport? : &@moonfetch.HttpTransport,
 ) -> ChromaStore raise {
   guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
   guard is_identifier(collection) else {
     raise @moonrag.Malformed(at=0, why="collection name")
+  }
+  let http : &@moonfetch.HttpTransport = match transport {
+    Some(t) => t
+    None => @moonfetch.Client::new()
   }
   {
     base,
@@ -38,27 +43,10 @@ pub fn ChromaStore::new(
     collection,
     embedder,
     dimension,
+    transport: http,
     id: "",
     counter: 0,
   }
-}
-
-///|
-fn is_identifier(name : String) -> Bool {
-  if name.length() == 0 {
-    return false
-  }
-  for i, char in name {
-    let ok = if i == 0 {
-      char.is_ascii_alphabetic() || char == '_'
-    } else {
-      (char.is_ascii_alphabetic() || char.is_ascii_digit()) || char == '_'
-    }
-    if !ok {
-      return false
-    }
-  }
-  true
 }
 
 ///|
@@ -76,24 +64,6 @@ fn ChromaStore::collections_url(self : ChromaStore) -> String {
 /// A collection's URL (by the id `create` was given), with `suffix` appended.
 fn ChromaStore::item_url(self : ChromaStore, suffix : String) -> String {
   self.collections_url() + "/" + self.id + suffix
-}
-
-///|
-fn json_headers() -> Map[@http.CaseInsensitiveString, String] {
-  Map([(@http.CaseInsensitiveString("Content-Type"), "application/json")])
-}
-
-///|
-async fn call(
-  verb : @http.RequestMethod,
-  url : String,
-  body : String,
-) -> (Int32, String) {
-  let headers = json_headers()
-  let pair = @http.request(url, verb, headers, body)
-  let response : @http.Response = pair.0
-  let data : &@io.Data = pair.1
-  (response.code, data.text())
 }
 
 ///|
@@ -117,46 +87,6 @@ fn ChromaStore::assign_id(
 }
 
 ///|
-fn strings_of(value : @json.Json?) -> Array[String] {
-  let out : Array[String] = []
-  match value {
-    Some(@json.Json::Array(items)) =>
-      for item in items {
-        match item {
-          @json.Json::String(s) => out.push(s)
-          _ => ()
-        }
-      }
-    _ => ()
-  }
-  out
-}
-
-///|
-fn array_of(value : @json.Json?) -> Array[@json.Json] {
-  match value {
-    Some(@json.Json::Array(items)) => items
-    _ => []
-  }
-}
-
-///|
-fn vector_of(value : @json.Json) -> Array[Double] {
-  let out : Array[Double] = []
-  match value {
-    @json.Json::Array(items) =>
-      for item in items {
-        match item {
-          @json.Json::Number(n, ..) => out.push(n)
-          _ => ()
-        }
-      }
-    _ => ()
-  }
-  out
-}
-
-///|
 /// Create the collection (or reuse one of the same name) and remember the id Chroma assigns it.
 pub async fn ChromaStore::create(self : ChromaStore) -> Unit {
   let body = @json.Json::object(
@@ -173,7 +103,8 @@ pub async fn ChromaStore::create(self : ChromaStore) -> Unit {
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.collections_url(),
     body,
   )
@@ -205,7 +136,12 @@ pub async fn ChromaStore::clear(self : ChromaStore) -> Unit {
     }
     let body = @json.Json::object(Map([("ids", @json.Json::array(array))]))
       |> @moonjson.dumps
-    let _ = call(@http.RequestMethod::Post, self.item_url("/delete"), body)
+    let _ = call(
+      self.transport,
+      @method.Method::Post,
+      self.item_url("/delete"),
+      body,
+    )
   }
 }
 
@@ -219,7 +155,8 @@ async fn ChromaStore::all_ids(self : ChromaStore) -> Array[String] {
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.item_url("/get"),
     body,
   )
@@ -235,7 +172,12 @@ async fn ChromaStore::all_ids(self : ChromaStore) -> Array[String] {
 ///|
 /// The number of stored documents.
 pub async fn ChromaStore::len(self : ChromaStore) -> Int64 {
-  let (code, text) = call(@http.RequestMethod::Get, self.item_url("/count"), "")
+  let (code, text) = call(
+    self.transport,
+    @method.Method::Get,
+    self.item_url("/count"),
+    "",
+  )
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="chroma count: " + code.to_string())
   }
@@ -284,7 +226,8 @@ pub impl @moonrag.VectorStore for ChromaStore with fn add(self, documents) {
     )
     |> @moonjson.dumps
   let (code, _text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.item_url("/upsert"),
     body,
   )
@@ -306,7 +249,12 @@ pub impl @moonrag.VectorStore for ChromaStore with fn delete(self, ids) {
   }
   let body = @json.Json::object(Map([("ids", @json.Json::array(array))]))
     |> @moonjson.dumps
-  let _ = call(@http.RequestMethod::Post, self.item_url("/delete"), body)
+  let _ = call(
+    self.transport,
+    @method.Method::Post,
+    self.item_url("/delete"),
+    body,
+  )
 }
 
 ///|
@@ -339,7 +287,8 @@ pub impl @moonrag.VectorStore for ChromaStore with fn search(
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.item_url("/get"),
     body,
   )
@@ -377,10 +326,7 @@ pub impl @moonrag.VectorStore for ChromaStore with fn search(
     guard stored.length() == vector.length() else {
       raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
     }
-    hits.push({
-      document,
-      score: @moonrag.cosine_similarity(vector, stored[:]),
-    })
+    hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }
   @moonrag.rank(hits, limit)
 }

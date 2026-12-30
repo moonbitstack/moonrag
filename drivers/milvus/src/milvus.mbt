@@ -7,6 +7,7 @@ pub struct MilvusStore {
   collection : String
   embedder : &@moonrag.Embedder
   dimension : Int32
+  transport : &@moonfetch.HttpTransport
   mut counter : Int32
 }
 
@@ -17,12 +18,17 @@ pub fn MilvusStore::new(
   embedder : &@moonrag.Embedder,
   dimension~ : Int32,
   collection~ : String = "moonrag_documents",
+  transport? : &@moonfetch.HttpTransport,
 ) -> MilvusStore raise {
   guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
   guard is_identifier(collection) else {
     raise @moonrag.Malformed(at=0, why="collection name")
   }
-  { base, collection, embedder, dimension, counter: 0, }
+  let http : &@moonfetch.HttpTransport = match transport {
+    Some(t) => t
+    None => @moonfetch.Client::new()
+  }
+  { base, collection, embedder, dimension, transport: http, counter: 0, }
 }
 
 ///|
@@ -62,7 +68,8 @@ async fn MilvusStore::rows_with(
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v2/vectordb/entities/query",
     body,
   )
@@ -89,7 +96,8 @@ async fn MilvusStore::ids_where(
 pub async fn MilvusStore::create(self : MilvusStore) -> Unit {
   let body = collection_create_body(self.collection, self.dimension)
   let _ = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v2/vectordb/collections/create",
     body,
   )
@@ -98,7 +106,8 @@ pub async fn MilvusStore::create(self : MilvusStore) -> Unit {
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v2/vectordb/collections/load",
     load,
   )
@@ -142,7 +151,8 @@ pub async fn MilvusStore::len(self : MilvusStore) -> Int64 {
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v2/vectordb/entities/query",
     body,
   )
@@ -183,7 +193,8 @@ async fn MilvusStore::delete_rows(
     )
     |> @moonjson.dumps
   let _ = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v2/vectordb/entities/delete",
     body,
   )
@@ -277,7 +288,8 @@ pub impl @moonrag.VectorStore for MilvusStore with fn add(self, documents) {
     )
     |> @moonjson.dumps
   let (code, text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v2/vectordb/entities/upsert",
     body,
   )
@@ -324,10 +336,7 @@ pub impl @moonrag.VectorStore for MilvusStore with fn search(
     guard row.vector.length() == vector.length() else {
       raise @moonrag.Mismatch(got=row.vector.length(), want=vector.length())
     }
-    hits.push({
-      document,
-      score: @moonrag.cosine_similarity(vector, row.vector[:]),
-    })
+    hits.push({ document, score: 1.0 - @dist.cos(vector, row.vector[:]), })
   }
   @moonrag.rank(hits, limit)
 }

@@ -111,7 +111,7 @@ test "MMR reproduces every reference case" {
         vector: case.vectors[i],
       })
     }
-    let picked = @moonrag.mmr(
+    let picked = @rank.mmr_rerank(
       case.query[:],
       candidates[:],
       limit=case.limit,

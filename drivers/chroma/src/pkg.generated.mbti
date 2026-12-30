@@ -2,6 +2,7 @@
 package "moonbitstack/moonchroma"
 
 import {
+  "moonbitstack/moonfetch",
   "moonbitstack/moonrag",
 }
 
@@ -17,6 +18,7 @@ pub struct ChromaStore {
   collection : String
   embedder : &@moonrag.Embedder
   dimension : Int32
+  transport : &@moonfetch.HttpTransport
   mut id : String
   mut counter : Int32
 }
@@ -25,7 +27,7 @@ pub async fn ChromaStore::clear(Self) -> Unit
 pub async fn ChromaStore::create(Self) -> Unit
 pub async fn ChromaStore::delete(Self, ArrayView[String]) -> Unit
 pub async fn ChromaStore::len(Self) -> Int64
-pub fn ChromaStore::new(String, &@moonrag.Embedder, dimension~ : Int32, collection? : String, tenant? : String, database? : String) -> Self raise
+pub fn ChromaStore::new(String, &@moonrag.Embedder, dimension~ : Int32, collection? : String, tenant? : String, database? : String, transport? : &@moonfetch.HttpTransport) -> Self raise
 pub async fn ChromaStore::search(Self, ArrayView[Double], limit~ : Int32, filter? : @moonrag.Filter) -> Array[@moonrag.Scored]
 pub impl @moonrag.VectorStore for ChromaStore
 

@@ -19,21 +19,25 @@ fn is_identifier(name : String) -> Bool {
 }
 
 ///|
-fn json_headers() -> Map[@http.CaseInsensitiveString, String] {
-  Map([(@http.CaseInsensitiveString("Content-Type"), "application/json")])
-}
-
-///|
 async fn call(
-  verb : @http.RequestMethod,
+  transport : &@moonfetch.HttpTransport,
+  verb : @method.Method,
   url : String,
   body : String,
 ) -> (Int32, String) {
-  let headers = json_headers()
-  let pair = @http.request(url, verb, headers, body)
-  let response : @http.Response = pair.0
-  let data : &@io.Data = pair.1
-  (response.code, data.text())
+  let req_body = if body == "" {
+    @moonfetch.Body::Empty
+  } else {
+    @moonfetch.Body::Text(body)
+  }
+  let req = @moonfetch.Request::new(
+    verb,
+    url,
+    headers=[("Content-Type", "application/json")],
+    body=req_body,
+  )
+  let resp = transport.round_trip(req)
+  (resp.status, resp.text())
 }
 
 ///|

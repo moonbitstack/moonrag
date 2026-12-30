@@ -3,7 +3,9 @@
 
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonrag/rank",
   "moonbitstack/moonrag/split",
+  "moonbitstack/moonvec/dist",
   "moonbitlang/core/json",
 }
 

@@ -183,7 +183,7 @@ pub fn LightGraphRag::retrieve(
         limit~,
       )
       let global_hits = global_search()
-      @moonrag.rrf_fuse([local_hits, global_hits][:], limit~)
+      @rank.rrf([local_hits, global_hits][:], limit~)
     }
   }
 }

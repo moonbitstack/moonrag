@@ -7,11 +7,17 @@
 
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonvec/dist",
   "moonbitstack/moonjson",
+  "moonbitstack/moonfetch",
+  "moonbitstack/moonhttp/method",
   "moonbitlang/async",
-  "moonbitlang/async/http",
-  "moonbitlang/async/io",
   "moonbitlang/core/json",
 }
+
+import {
+  "moonbitlang/async",
+  "moonbitlang/core/encoding/utf8",
+} for "test"
 
 supported_targets = "native"

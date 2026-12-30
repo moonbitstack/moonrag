@@ -9,23 +9,28 @@ pub struct WeaviateStore {
   class_name : String
   embedder : &@moonrag.Embedder
   dimension : Int32
+  transport : &@moonfetch.HttpTransport
   mut counter : Int32
 }
 
 ///|
-/// A store over the Weaviate server at `base` (for example `http://127.0.0.1:8080`), in class
-/// `class_name`.
+/// A store over the Weaviate server at `base` (for example `http://127.0.0.1:8080`).
 pub fn WeaviateStore::new(
   base : String,
   embedder : &@moonrag.Embedder,
   dimension~ : Int32,
   class_name~ : String = "MoonragDocument",
+  transport? : &@moonfetch.HttpTransport,
 ) -> WeaviateStore raise {
   guard dimension > 0 else { raise @moonrag.Empty(what="dimension") }
   guard is_identifier(class_name) else {
     raise @moonrag.Malformed(at=0, why="class name")
   }
-  { base, class_name, embedder, dimension, counter: 0, }
+  let http : &@moonfetch.HttpTransport = match transport {
+    Some(t) => t
+    None => @moonfetch.Client::new()
+  }
+  { base, class_name, embedder, dimension, transport: http, counter: 0, }
 }
 
 ///|
@@ -78,21 +83,25 @@ fn uuid_of(id : String) -> String {
 }
 
 ///|
-fn json_headers() -> Map[@http.CaseInsensitiveString, String] {
-  Map([(@http.CaseInsensitiveString("Content-Type"), "application/json")])
-}
-
-///|
 async fn call(
-  verb : @http.RequestMethod,
+  transport : &@moonfetch.HttpTransport,
+  verb : @method.Method,
   url : String,
   body : String,
 ) -> (Int32, String) {
-  let headers = json_headers()
-  let pair = @http.request(url, verb, headers, body)
-  let response : @http.Response = pair.0
-  let data : &@io.Data = pair.1
-  (response.code, data.text())
+  let req_body = if body == "" {
+    @moonfetch.Body::Empty
+  } else {
+    @moonfetch.Body::Text(body)
+  }
+  let req = @moonfetch.Request::new(
+    verb,
+    url,
+    headers=[("Content-Type", "application/json")],
+    body=req_body,
+  )
+  let resp = transport.round_trip(req)
+  (resp.status, resp.text())
 }
 
 ///|
@@ -150,7 +159,8 @@ pub async fn WeaviateStore::create(self : WeaviateStore) -> Unit {
     )
     |> @moonjson.dumps
   let (code, _text) = call(
-    @http.RequestMethod::Post,
+    self.transport,
+    @method.Method::Post,
     self.base + "/v1/schema",
     body,
   )
@@ -169,7 +179,8 @@ pub async fn WeaviateStore::clear(self : WeaviateStore) -> Unit {
       None => continue
     }
     let _ = call(
-      @http.RequestMethod::Delete,
+      self.transport,
+      @method.Method::Delete,
       self.base + "/v1/objects/" + self.class_name + "/" + uuid,
       "",
     )
@@ -193,7 +204,7 @@ async fn WeaviateStore::all_objects(
     "/v1/objects?class=" +
     self.class_name +
     "&include=vector&limit=10000"
-  let (code, text) = call(@http.RequestMethod::Get, url, "")
+  let (code, text) = call(self.transport, @method.Method::Get, url, "")
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="weaviate objects: " + code.to_string())
   }
@@ -259,7 +270,7 @@ async fn WeaviateStore::all_objects(
 /// The number of stored objects.
 pub async fn WeaviateStore::len(self : WeaviateStore) -> Int64 {
   let url = self.base + "/v1/objects?class=" + self.class_name + "&limit=1"
-  let (code, text) = call(@http.RequestMethod::Get, url, "")
+  let (code, text) = call(self.transport, @method.Method::Get, url, "")
   guard code >= 200 && code < 300 else {
     raise @moonrag.Malformed(at=0, why="weaviate count: " + code.to_string())
   }
@@ -292,7 +303,8 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn add(self, documents) {
     let uuid = uuid_of(id)
     // Upsert: remove a previous object with this id, then create the new one.
     let _ = call(
-      @http.RequestMethod::Delete,
+      self.transport,
+      @method.Method::Delete,
       self.base + "/v1/objects/" + self.class_name + "/" + uuid,
       "",
     )
@@ -320,7 +332,8 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn add(self, documents) {
       )
       |> @moonjson.dumps
     let (code, text) = call(
-      @http.RequestMethod::Post,
+      self.transport,
+      @method.Method::Post,
       self.base + "/v1/objects",
       body,
     )
@@ -339,7 +352,8 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn add(self, documents) {
 pub impl @moonrag.VectorStore for WeaviateStore with fn delete(self, ids) {
   for id in ids {
     let _ = call(
-      @http.RequestMethod::Delete,
+      self.transport,
+      @method.Method::Delete,
       self.base + "/v1/objects/" + self.class_name + "/" + uuid_of(id),
       "",
     )
@@ -372,7 +386,7 @@ pub impl @moonrag.VectorStore for WeaviateStore with fn search(
     }
     hits.push({
       document: object.document,
-      score: @moonrag.cosine_similarity(vector, object.vector[:]),
+      score: 1.0 - @dist.cos(vector, object.vector[:]),
     })
   }
   @moonrag.rank(hits, limit)

@@ -172,13 +172,13 @@ pub fn browser_corpus() -> String {
 ///|
 /// The corpus ranked by cosine similarity to query `q`, cut to `limit`.
 #export_name("browser_rank")
-pub fn browser_rank(q : Int32, limit : Int32) -> String raise {
+pub fn browser_rank(q : Int32, limit : Int32) -> String {
   let query = demo_queries[q].1
   let hits : Array[@moonrag.Scored] = []
   for entry in demo_docs {
     hits.push({
       document: document_of(entry),
-      score: @moonrag.cosine_similarity(query[:], entry.2[:]),
+      score: 1.0 - @dist.cos(query[:], entry.2[:]),
     })
   }
   hits_json(@moonrag.rank(hits, limit))
@@ -194,7 +194,7 @@ pub fn browser_mmr(q : Int32, lambda : Double, limit : Int32) -> String raise {
   for entry in demo_docs {
     candidates.push({ document: document_of(entry), vector: entry.2, })
   }
-  hits_json(@moonrag.mmr(query[:], candidates[:], limit~, lambda~))
+  hits_json(@rank.mmr_rerank(query[:], candidates[:], limit~, lambda~))
 }
 
 ///|

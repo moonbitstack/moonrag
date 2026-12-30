@@ -231,7 +231,7 @@ pub impl @moonrag.Retriever for CragRetriever with fn retrieve(
   if lists.is_empty() {
     return []
   }
-  @moonrag.rrf_fuse(lists[:], limit~, k=self.rrf_k)
+  @rank.rrf(lists[:], limit~, k=self.rrf_k)
 }
 
 ///|

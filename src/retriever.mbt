@@ -3,6 +3,13 @@
 // different store only changes what is passed in.
 
 ///|
+/// A document together with the vector it was embedded to.
+pub(all) struct Candidate {
+  document : Document
+  vector : Array[Double]
+}
+
+///|
 /// Ranks documents by cosine similarity to the query, and returns the best `limit`.
 pub struct SimilarityRetriever {
   embedder : &Embedder
@@ -80,7 +87,45 @@ pub impl Retriever for MmrRetriever with fn retrieve(self, query, limit~) {
   for i, hit in fetched {
     candidates.push({ document: hit.document, vector: vectors[i], })
   }
-  mmr(query_vector[0][:], candidates[:], limit~, lambda=self.lambda)
+  let remaining : Array[Int32] = []
+  let relevance : Array[Double] = []
+  for i, c in candidates {
+    guard c.vector.length() == query_vector[0].length() else {
+      raise Mismatch(got=c.vector.length(), want=query_vector[0].length())
+    }
+    remaining.push(i)
+    relevance.push(1.0 - @dist.cos(query_vector[0][:], c.vector[:]))
+  }
+  let picked : Array[Int32] = []
+  while picked.length() < limit && remaining.length() > 0 {
+    let mut best_pos = 0
+    let mut best_score = 0.0
+    for pos, idx in remaining {
+      let score = if picked.length() == 0 || self.lambda >= 1.0 {
+        relevance[idx]
+      } else {
+        let mut overlap = -2.0
+        for chosen in picked {
+          let sim = 1.0 -
+            @dist.cos(candidates[idx].vector[:], candidates[chosen].vector[:])
+          if sim > overlap {
+            overlap = sim
+          }
+        }
+        self.lambda * relevance[idx] - (1.0 - self.lambda) * overlap
+      }
+      if pos == 0 || score > best_score {
+        best_pos = pos
+        best_score = score
+      }
+    }
+    picked.push(remaining.remove(best_pos))
+  }
+  let out : Array[Scored] = []
+  for idx in picked {
+    out.push({ document: candidates[idx].document, score: relevance[idx], })
+  }
+  out
 }
 
 ///|

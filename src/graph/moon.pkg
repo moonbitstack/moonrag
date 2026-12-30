@@ -1,5 +1,6 @@
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonrag/rank",
   "moonbitstack/moonpgq",
   "moonbitstack/moonpgq/memory" @pgq_mem,
   "moonbitstack/moonpgq/cypher",

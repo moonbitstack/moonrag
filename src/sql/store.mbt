@@ -264,10 +264,7 @@ async fn[T : @moondb.AsyncDriver] SqlVectorStore::search_mysql(
     guard stored.length() == vector.length() else {
       raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
     }
-    hits.push({
-      document,
-      score: @moonrag.cosine_similarity(vector, stored[:]),
-    })
+    hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }
   @moonrag.rank(hits, limit)
 }
@@ -291,10 +288,7 @@ async fn[T : @moondb.AsyncDriver] SqlVectorStore::search_here(
     guard stored.length() == vector.length() else {
       raise @moonrag.Mismatch(got=stored.length(), want=vector.length())
     }
-    hits.push({
-      document,
-      score: @moonrag.cosine_similarity(vector, stored[:]),
-    })
+    hits.push({ document, score: 1.0 - @dist.cos(vector, stored[:]), })
   }
   @moonrag.rank(hits, limit)
 }

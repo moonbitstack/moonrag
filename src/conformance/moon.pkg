@@ -7,6 +7,7 @@ import {
 
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonrag/rank",
   "moonbitstack/moonrag/split",
   "moonbitlang/async",
 } for "wbtest"

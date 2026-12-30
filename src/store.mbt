@@ -358,7 +358,7 @@ pub impl VectorStore for InMemoryVectorStore with fn search(
     match self.entry_of_slot.get(pair.0) {
       Some(pos) => {
         let entry = self.entries[pos]
-        let score = cosine_similarity(vector, entry.2[:])
+        let score = 1.0 - @dist.cos(vector, entry.2[:])
         hits.push({ document: { ..entry.1, id: Some(entry.0), }, score, })
       }
       None => ()

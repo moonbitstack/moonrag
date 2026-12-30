@@ -3,6 +3,7 @@
 
 import {
   "moonbitstack/moonrag",
+  "moonbitstack/moonvec/dist",
   "moonbitstack/moondb",
   "moonbitstack/moonjson",
   "moonbitlang/core/json",
