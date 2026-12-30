@@ -151,7 +151,7 @@ async test "the score is the one the stored vector yields" {
   )
   assert_eq(rows.length(), 1)
   let decoded = decode_vector_string(rows[0].text(0))
-  let from_column = @moonrag.cosine_similarity(query[:], decoded[:])
+  let from_column = 1.0 - @dist.cos(query[:], decoded[:])
   let from_search = hits[0].score
   // The store reports the cosine of the stored vector, bit for bit: a score that only approximates it
   // means the ranking happened somewhere else, or the column did not round-trip.
