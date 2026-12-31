@@ -1,6 +1,6 @@
 name = "moonbitstack/moonrag"
 
-version = "0.6.0"
+version = "0.6.1"
 
 readme = "README.md"
 
@@ -65,22 +65,22 @@ source = "src"
 
 import {
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moondb@0.6.0",
-  "moonbitstack/moonmd@0.4.0",
-  "moonbitstack/moonxml@0.4.0",
-  "moonbitstack/mooncrypt@0.9.0",
+  "moonbitstack/moondb@0.6.1",
+  "moonbitstack/moonmd@0.4.1",
+  "moonbitstack/moonxml@0.4.1",
+  "moonbitstack/mooncrypt@0.9.1",
   "moonbitstack/moonbase@0.9.0",
-  "moonbitstack/moonjson@0.8.0",
-  "moonbitstack/mooncsv@0.4.0",
-  "moonbitstack/moonvec@0.3.0",
-  "moonbitstack/moonglob@0.4.0",
-  "moonbitstack/moontoken@0.4.0",
-  "moonbitstack/moonucd@0.4.0",
-  "moonbitstack/moonpgq@0.2.0",
-  "moonbitstack/moonknob@0.5.0",
-  "moonbitstack/moonward@0.5.0",
-  "moonbitstack/moongraph@0.5.0",
-  "moonbitstack/moonnet@0.7.0",
-  "moonbitstack/moonschema@0.5.0",
-  "moonbitstack/moontel@0.6.0",
+  "moonbitstack/moonjson@0.8.1",
+  "moonbitstack/mooncsv@0.5.0",
+  "moonbitstack/moonvec@0.4.0",
+  "moonbitstack/moonglob@0.4.1",
+  "moonbitstack/moontoken@0.5.0",
+  "moonbitstack/moonucd@0.4.1",
+  "moonbitstack/moonpgq@0.2.1",
+  "moonbitstack/moonknob@0.5.1",
+  "moonbitstack/moonward@0.5.1",
+  "moonbitstack/moongraph@0.5.1",
+  "moonbitstack/moonnet@0.7.1",
+  "moonbitstack/moonschema@0.5.1",
+  "moonbitstack/moontel@0.6.2",
 }
