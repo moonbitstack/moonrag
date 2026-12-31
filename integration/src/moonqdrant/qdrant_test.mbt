@@ -24,6 +24,7 @@ async fn fresh_store(embedder : &@moonrag.Embedder) -> &@moonrag.VectorStore {
     embedder,
     dimension=256,
     collection="moonrag_standard",
+    transport=@moonfetch.Client::new(compression=false),
   )
   store.create()
   store.clear()

@@ -40,4 +40,5 @@ import {
   "moonbitstack/moonsqlite@0.6.1",
   "moonbitstack/moonmysql@0.10.1",
   "moonbitstack/moonvec@0.4.0",
+  "moonbitstack/moonfetch@0.6.1",
 }

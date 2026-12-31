@@ -32,7 +32,7 @@ pub fn QdrantStore::new(
   }
   let http : &@moonfetch.HttpTransport = match transport {
     Some(t) => t
-    None => @moonfetch.Client::new()
+    None => @moonfetch.Client::new(compression=false)
   }
   { base, collection, embedder, dimension, transport: http, counter: 0, }
 }
